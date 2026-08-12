@@ -12,11 +12,11 @@ export default function FloatingCTA() {
 
   return (
     <a
-      href="#contact"
+      href="https://wa.me/31613281996?text=Hi+Jerrel%2C+ik+ben+ge%C3%AFnteresseerd+in+jouw+coaching.+Mijn+huidige+doelen+zijn%3A+___________.+Zou+ik+meer+informatie+kunnen+ontvangen+over+de+coaching%3F&utm_source=chatgpt.com"
       className={`floating-cta${visible ? ' floating-cta--visible' : ''}`}
       aria-hidden={!visible}
     >
-      Plan een call
+      Stuur een bericht
     </a>
   )
 }
