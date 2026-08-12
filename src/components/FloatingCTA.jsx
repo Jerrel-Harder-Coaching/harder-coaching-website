@@ -16,7 +16,7 @@ export default function FloatingCTA() {
       className={`floating-cta${visible ? ' floating-cta--visible' : ''}`}
       aria-hidden={!visible}
     >
-      Stuur een bericht
+      Stuur me een bericht
     </a>
   )
 }

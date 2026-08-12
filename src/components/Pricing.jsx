@@ -107,7 +107,7 @@ export default function Pricing() {
                 rel="noopener noreferrer"
                 style={{ marginTop: 0 }}
               >
-                Stuur een bericht
+                Stuur me een bericht
               </a>
             </td>
           </tr>
