@@ -23,7 +23,7 @@ export default function App() {
       <Problem />
       <MidCTA
         title="Klaar om verder te komen dan harder trainen?"
-        text="Ontdek in een gratis, vrijblijvend gesprek van 30 minuten of coaching bij jouw situatie past."
+        text="Stuur mij een bericht op WhatsApp, dan kijken we of we een match zijn."
       />
       <Approach />
       <Testimonial />

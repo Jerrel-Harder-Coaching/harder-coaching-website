@@ -7,7 +7,7 @@ export default function MidCTA({ title, text, dark = false }) {
         <Reveal>
           <h2>{title}</h2>
           <p>{text}</p>
-          <a className="btn" href="#contact">Plan jouw gratis intake</a>
+          <a className="btn" href="#contact">Stuur me een bericht op WhatsApp</a>
         </Reveal>
       </div>
     </section>
