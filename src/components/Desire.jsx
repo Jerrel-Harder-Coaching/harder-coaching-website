@@ -6,7 +6,7 @@ export default function Desire() {
       <div className="container">
         <div className="split">
           <Reveal>
-            <div className="title-block center">
+            <div className="title-block left">
               <span className="eyebrow">
                 <img className="eyebrow-icon" src="/images/Berg_rood_Berg_Wit.png" alt="" />
                 Wat je nodig hebt
