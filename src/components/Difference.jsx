@@ -34,7 +34,7 @@ export default function Difference() {
               Het verschil
             </span>
             <h2>Zo ziet verandering eruit</h2>
-            <div className="dash-white" style={{ margin: '18px 0 0' }}></div>
+            <div className="dash-white dash-left"></div>
             <p style={{ marginTop: 20 }}>
               De situatie links is precies waarmee mijn klanten binnenkomen. Rechts werken we
               samen naartoe.

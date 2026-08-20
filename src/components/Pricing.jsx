@@ -16,6 +16,7 @@ export default function Pricing() {
         </p>
       </Reveal>
 
+      <div className="table-scroll">
       <Reveal as="table" className="pricing-table">
         <colgroup>
           <col />
@@ -113,6 +114,7 @@ export default function Pricing() {
           </tr>
         </tfoot>
       </Reveal>
+      </div>
     </section>
   )
 }
