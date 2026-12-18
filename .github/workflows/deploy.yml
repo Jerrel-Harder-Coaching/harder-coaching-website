@@ -33,6 +33,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Routine Builder bouwen
+        run: |
+          npm ci --prefix routinebuilder
+          npm test --prefix routinebuilder
+          npm run build --prefix routinebuilder
+          mkdir -p dist/routinebuilder
+          cp -r routinebuilder/dist/. dist/routinebuilder/
+
       - name: Pages voorbereiden
         uses: actions/configure-pages@v5
 
