@@ -69,3 +69,16 @@ table.t tr.actief { background: var(--warm); }
 .pose-kaart .body { padding: 4px 16px 16px; }
 .kleurstip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c, #999); }
 .progress { height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; } .progress > div { height: 100%; background: var(--rood); transition: width .2s; }
+
+.wave { position: relative; height: 130px; background: #fff; border: 1.5px solid #ddd; border-radius: 10px; overflow: hidden; touch-action: none; cursor: pointer; }
+.wave canvas { width: 100%; height: 100%; display: block; }
+.wave-dim { position: absolute; top: 0; bottom: 0; background: rgba(17,17,17,.5); pointer-events: none; }
+.wave-play { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--geel); pointer-events: none; }
+.wave-handle { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; cursor: ew-resize; }
+.wave-handle::after { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--rood); }
+.wave-handle:focus-visible::after { width: 4px; left: 5px; }
+.songlijst { display: flex; flex-direction: column; gap: 8px; }
+.songitem { text-align: left; background: #fff; border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; cursor: pointer; font: inherit; box-shadow: var(--schaduw); }
+.songitem.actief { border-color: var(--rood); }
+.twee { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 800px) { .twee { grid-template-columns: 1fr; } }
