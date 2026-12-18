@@ -1,0 +1,71 @@
+:root {
+  --rood: #780000; --rood-hover: #5a0000; --lichtrood: #ff8a8a; --groen: #4a6d3f; --geel: #f0a92c;
+  --donker: #111111; --kaart-donker: #1c1c1c; --grijs-bg: #f2f2f2; --wit: #ffffff; --tekst: #111111; --grijs: #555555; --warm: #f8e9dc;
+  --schaduw: 0 4px 18px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: 'Manrope', system-ui, sans-serif; font-weight: 300; font-size: 16px; line-height: 1.55; color: var(--tekst); background: var(--grijs-bg); }
+h1, h2, h3, .oswald { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin: 0; line-height: 1.1; }
+h1 { font-size: 2.2rem; } h2 { font-size: 1.5rem; } h3 { font-size: 1.15rem; }
+.eyebrow, label.lbl { font-weight: 800; text-transform: uppercase; letter-spacing: 2.5px; font-size: 11px; color: var(--rood); display: block; }
+.bar { width: 50px; height: 3px; background: var(--rood); margin: 10px 0 18px; }
+p { margin: 0 0 .8em; } strong { font-weight: 800; }
+a { color: var(--rood); }
+:focus-visible { outline: 3px solid var(--rood); outline-offset: 2px; border-radius: 4px; }
+.dark :focus-visible, header.top :focus-visible { outline-color: var(--lichtrood); }
+
+header.top { position: sticky; top: 0; z-index: 50; background: rgba(17,17,17,.92); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 28px; padding: 0 28px; height: 64px; }
+header.top .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-family: Oswald; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; font-size: 1.1rem; }
+header.top .brand img { height: 36px; }
+header.top nav { display: flex; gap: 6px; flex: 1; }
+header.top nav button { background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; font: 800 12px Manrope; text-transform: uppercase; letter-spacing: 2px; padding: 22px 12px 19px; cursor: pointer; }
+header.top nav button:hover { color: var(--lichtrood); }
+header.top nav button.actief { border-bottom-color: var(--lichtrood); }
+.status { font: 800 11px Manrope; text-transform: uppercase; letter-spacing: 1.5px; color: #bbb; }
+.status.error { color: var(--lichtrood); } .status.saved { color: #9bc58f; }
+
+main.page { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+.center-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.card { background: var(--wit); border-radius: 15px; box-shadow: var(--schaduw); padding: 24px; }
+.card.narrow { max-width: 560px; }
+.card.dark, .dark { background: var(--kaart-donker); color: #fff; }
+.grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--grijs); } .small { font-size: 13px; }
+
+button.btn, a.btn { display: inline-block; background: var(--rood); color: #fff; border: 0; border-radius: 8px; font: 800 13px Manrope; text-transform: uppercase; letter-spacing: 1.5px; padding: 12px 20px; cursor: pointer; text-decoration: none; transition: transform .2s, background .2s; }
+button.btn:hover:not(:disabled), a.btn:hover { background: var(--rood-hover); transform: translateY(-2px); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+button.btn.sec { background: transparent; color: var(--rood); box-shadow: inset 0 0 0 2px var(--rood); }
+button.btn.sec:hover:not(:disabled) { background: var(--rood); color: #fff; }
+button.btn.klein { padding: 7px 12px; font-size: 11px; }
+.dark button.btn.sec { color: #fff; box-shadow: inset 0 0 0 2px #fff; background: transparent; }
+button.btn.gevaar { background: #3a0000; }
+
+input, select, textarea { font: 300 15px Manrope; color: var(--tekst); background: #fff; border: 1.5px solid #cfcfcf; border-radius: 8px; padding: 9px 11px; max-width: 100%; }
+input[type=range] { padding: 0; accent-color: var(--rood); }
+input[type=checkbox] { accent-color: var(--rood); width: 18px; height: 18px; }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.field input, .field select { width: 100%; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1.5px solid #cfcfcf; background: #fff; border-radius: 99px; padding: 4px 12px; font: 800 11px Manrope; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; color: var(--grijs); }
+.chip.aan { background: var(--rood); color: #fff; border-color: var(--rood); }
+.empty { text-align: center; padding: 48px 16px; color: var(--grijs); }
+.melding { background: var(--warm); border-left: 4px solid var(--rood); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.melding.fout { background: #fde8e8; }
+.tag { display: inline-block; background: var(--warm); border-radius: 6px; padding: 2px 8px; font: 800 10px Manrope; letter-spacing: 1.2px; text-transform: uppercase; margin-right: 4px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th { text-align: left; font: 800 11px Manrope; letter-spacing: 1.5px; text-transform: uppercase; color: var(--grijs); padding: 6px 8px; border-bottom: 2px solid #eee; }
+table.t td { padding: 7px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+table.t tr.klik { cursor: pointer; } table.t tr.klik:hover { background: #fafafa; }
+table.t tr.actief { background: var(--warm); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 100; padding: 16px; }
+.modal { max-height: 92vh; overflow: auto; width: min(640px, 100%); }
+.pose-kaart { display: flex; flex-direction: column; gap: 8px; padding: 0; overflow: hidden; cursor: pointer; border: 0; text-align: left; font: inherit; }
+.pose-kaart .foto { height: 150px; background: #e5e5e5 center/cover; display: grid; place-items: center; color: #999; font: 800 11px Manrope; letter-spacing: 2px; text-transform: uppercase; }
+.pose-kaart .body { padding: 4px 16px 16px; }
+.kleurstip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c, #999); }
+.progress { height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; } .progress > div { height: 100%; background: var(--rood); transition: width .2s; }
