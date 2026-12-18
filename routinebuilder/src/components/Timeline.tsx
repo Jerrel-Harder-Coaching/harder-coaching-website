@@ -1,0 +1,170 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { drawPeaks } from './drawPeaks'
+import { fmt } from '../lib/format'
+import { actiefItem, einde, moveItem, randen, resizeItem, snapTime, type SnapMode } from '../lib/timeline'
+import { poseLabel } from '../model/poseLabel'
+import type { Item, Pose, Song } from '../model/types'
+
+export interface Loop { a: number; b: number; aan: boolean }
+
+interface Props {
+  items: Item[]
+  poses: Pose[]
+  song: Song
+  dur: number // lengte van het getrimde stuk
+  pps: number // pixels per seconde
+  snap: SnapMode
+  selected?: string
+  maxEinde?: number
+  loop: Loop | null
+  getTime: () => number
+  playing: () => boolean
+  onChange: (items: Item[]) => void
+  onSelect: (id?: string) => void
+  onSeek: (t: number) => void
+  onLoop: (l: Loop | null) => void
+  onDropPose: (poseId: string, t: number) => void
+}
+
+const HOOGTE_RULER = 28, HOOGTE_GOLF = 110
+
+export function Timeline(p: Props) {
+  const scroll = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const cv = useRef<HTMLCanvasElement>(null)
+  const ph = useRef<HTMLDivElement>(null)
+  const [viewW, setViewW] = useState(800)
+  const pr = useRef(p); pr.current = p
+  const breedte = Math.max(p.dur * p.pps, viewW)
+
+  useLayoutEffect(() => {
+    const el = scroll.current!
+    const ro = new ResizeObserver(() => setViewW(el.clientWidth))
+    ro.observe(el); setViewW(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+
+  const teken = () => {
+    const el = scroll.current, c = cv.current
+    if (!el || !c) return
+    const v0 = el.scrollLeft / p.pps, v1 = (el.scrollLeft + el.clientWidth) / p.pps
+    drawPeaks(c, p.song.peaks, p.song.duur, p.song.trim.start + v0, p.song.trim.start + v1)
+  }
+  useEffect(teken, [viewW, p.pps, p.song.peaks, p.song.trim.start, p.song.trim.eind])
+  useEffect(() => { const el = scroll.current!; el.addEventListener('scroll', teken, { passive: true }); return () => el.removeEventListener('scroll', teken) })
+
+  // Afspeellijn en actief blok: direct op de DOM, zonder React-render.
+  useEffect(() => {
+    let raf = 0, laatste = ''
+    const loop = () => {
+      const q = pr.current, t = q.getTime()
+      if (ph.current) ph.current.style.transform = `translateX(${t * q.pps}px)`
+      const a = actiefItem(q.items, t)?.id ?? ''
+      if (a !== laatste) {
+        inner.current?.querySelectorAll('.tl-blok.nu').forEach((e) => e.classList.remove('nu'))
+        if (a) inner.current?.querySelector(`[data-id="${a}"]`)?.classList.add('nu')
+        laatste = a
+      }
+      const el = scroll.current
+      if (el && q.playing()) {
+        const x = t * q.pps
+        if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = Math.max(0, x - 60)
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  const tijdVan = (clientX: number) => {
+    const r = inner.current!.getBoundingClientRect()
+    return Math.max(0, Math.min(p.dur, (clientX - r.left) / p.pps))
+  }
+  const drempel = () => 8 / pr.current.pps
+  const snapT = (t: number, skip?: string) => { const q = pr.current; return snapTime(t, q.snap, q.song.bpm, q.song.beatOffset, randen(q.items, skip), drempel()) }
+
+  const sleep = (e: React.PointerEvent, fn: (ev: PointerEvent) => void, klaar?: () => void) => {
+    e.preventDefault(); e.stopPropagation()
+    const up = () => { window.removeEventListener('pointermove', fn); window.removeEventListener('pointerup', up); klaar?.() }
+    window.addEventListener('pointermove', fn); window.addEventListener('pointerup', up)
+  }
+
+  const startMove = (e: React.PointerEvent, it: Item) => {
+    p.onSelect(it.id)
+    const base = p.items, x0 = e.clientX
+    sleep(e, (ev) => {
+      const q = pr.current
+      const raw = it.start + (ev.clientX - x0) / q.pps
+      const a = snapT(raw, it.id), b = snapT(raw + it.duur, it.id) - it.duur
+      const s = Math.abs(a - raw) <= Math.abs(b - raw) ? a : b
+      q.onChange(moveItem(base, it.id, Math.max(0, s), q.dur))
+    })
+  }
+  const startResize = (e: React.PointerEvent, it: Item, rand: 'start' | 'eind') => {
+    p.onSelect(it.id)
+    const base = p.items
+    sleep(e, (ev) => { const q = pr.current; q.onChange(resizeItem(base, it.id, rand, snapT(tijdVan(ev.clientX), it.id), q.dur)) })
+  }
+
+  // Liniaal: klikken = springen, slepen = loop kiezen
+  const rulerDown = (e: React.PointerEvent) => {
+    const x0 = e.clientX, t0 = snapT(tijdVan(e.clientX)); let sleepte = false
+    sleep(e, (ev) => {
+      if (!sleepte && Math.abs(ev.clientX - x0) < 4) return
+      sleepte = true
+      const t1 = snapT(tijdVan(ev.clientX))
+      pr.current.onLoop({ a: Math.min(t0, t1), b: Math.max(t0, t1) + (t0 === t1 ? 0.25 : 0), aan: true })
+    }, () => { if (!sleepte) pr.current.onSeek(tijdVan(x0)) })
+  }
+  const loopHandle = (e: React.PointerEvent, welk: 'a' | 'b') => {
+    sleep(e, (ev) => {
+      const l = pr.current.loop; if (!l) return
+      const t = snapT(tijdVan(ev.clientX))
+      pr.current.onLoop(welk === 'a' ? { ...l, a: Math.min(t, l.b - 0.25) } : { ...l, b: Math.max(t, l.a + 0.25) })
+    })
+  }
+
+  // Liniaalticks
+  const stap = [0.5, 1, 2, 5, 10, 15, 30, 60].find((s) => s * p.pps >= 70) ?? 60
+  const ticks: number[] = []
+  for (let t = 0; t <= p.dur + 1e-6; t += stap) ticks.push(t)
+
+  return (
+    <div className="tl-scroll" ref={scroll}>
+      <div className="tl-inner" ref={inner} style={{ width: breedte, height: HOOGTE_RULER + HOOGTE_GOLF }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
+        onPointerDown={() => p.onSelect(undefined)}>
+        <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} aria-hidden />
+        <div className="tl-ruler" style={{ height: HOOGTE_RULER }} onPointerDown={rulerDown} data-testid="ruler">
+          {ticks.map((t) => <span key={t} className="tl-tick" style={{ left: t * p.pps }}>{fmt(t)}</span>)}
+          {p.loop && <>
+            <div className={`tl-loophandle ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.a * p.pps }} onPointerDown={(e) => loopHandle(e, 'a')}>A</div>
+            <div className={`tl-loophandle ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.b * p.pps }} onPointerDown={(e) => loopHandle(e, 'b')}>B</div>
+          </>}
+        </div>
+        {p.loop && <div className={`tl-loop ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.a * p.pps, width: (p.loop.b - p.loop.a) * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF }} />}
+        {p.maxEinde !== undefined && p.maxEinde < p.dur && (
+          <div className="tl-max" style={{ left: p.maxEinde * p.pps, width: (p.dur - p.maxEinde) * p.pps, top: 0, height: HOOGTE_RULER + HOOGTE_GOLF }} title="Voorbij de maximale duur" />
+        )}
+        <div className="tl-blokken" style={{ top: HOOGTE_RULER + 22 }}>
+          {p.items.map((it) => {
+            const pose = p.poses.find((x) => x.id === it.poseId)
+            const over = p.maxEinde !== undefined && einde(it) > p.maxEinde + 1e-6
+            return (
+              <div key={it.id} data-id={it.id} data-testid="blok" tabIndex={0} role="button" aria-label={`${poseLabel(pose)}, ${fmt(it.start, true)}, ${it.duur.toFixed(1)} seconden`}
+                className={`tl-blok ${pose?.type === 'transitie' ? 'trans' : ''} ${p.selected === it.id ? 'sel' : ''} ${over ? 'over' : ''}`}
+                style={{ left: it.start * p.pps, width: Math.max(4, it.duur * p.pps), ['--c' as string]: pose?.kleur }}
+                onPointerDown={(e) => startMove(e, it)} onFocus={() => p.onSelect(it.id)}>
+                <span className="tl-grip l" onPointerDown={(e) => startResize(e, it, 'start')} />
+                <span className="tl-lbl">{poseLabel(pose)}</span>
+                <span className="tl-grip r" onPointerDown={(e) => startResize(e, it, 'eind')} />
+              </div>
+            )
+          })}
+        </div>
+        <div className="tl-ph" ref={ph} />
+      </div>
+    </div>
+  )
+}
