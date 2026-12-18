@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Nav } from '../App'
+import { AudioExport } from '../components/ExportKnoppen'
 import { Waveform } from '../components/Waveform'
 import { clampFades, normalizeTrim, trimDuur } from '../audio/trim'
 import { importSong } from '../lib/audioFile'
@@ -125,10 +126,7 @@ function SongDetail({ song, onGone }: { song: Song; nav: Nav; onGone: () => void
         <div className="field"><label className="lbl" htmlFor="off">Eerste tel op (s, vanaf begin getrimd)</label>
           <input id="off" type="number" min={0} step={0.01} style={{ width: 120 }} value={song.beatOffset ?? ''} onChange={(e) => set({ beatOffset: e.target.value ? +e.target.value : undefined })} /></div>
       </div>
-      <div className="row"><ExportKnoppen song={song} /><span className="spacer" /><button className="btn sec klein" onClick={verwijder}>Verwijderen</button></div>
+      <div className="row"><AudioExport song={song} /><button className="btn sec klein" onClick={verwijder}>Verwijderen</button></div>
     </section>
   )
 }
-
-// Wordt in fase 8 gevuld met audio-export.
-function ExportKnoppen(_: { song: Song }) { return null }

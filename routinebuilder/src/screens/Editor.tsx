@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Nav } from '../App'
+import { PdfKnop } from '../components/PdfKnop'
 import { PoseFilters } from '../components/PoseFilters'
 import { Timeline, type Loop } from '../components/Timeline'
 import { trimDuur } from '../audio/trim'
@@ -236,6 +237,3 @@ function Inspector({ item, items, dur, poses, onItems, onDup, onDel }: { item: I
     </section>
   )
 }
-
-// Wordt in fase 8 gevuld met PDF-export.
-function PdfKnop(_: { routine: Routine }) { return null }
