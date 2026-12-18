@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { download } from '../audio/export'
 import { uniekeNaam, veiligeNaam } from '../lib/audioFile'
 import { fmt } from '../lib/format'
-import { bouwPdf, type PdfRij } from '../lib/pdf'
+import type { PdfRij } from '../lib/pdf'
 import { actieveVersie } from '../lib/routines'
 import { stats } from '../lib/timeline'
 import { poseLabel } from '../model/poseLabel'
@@ -27,6 +27,7 @@ export function PdfKnop({ routine }: { routine: Routine }) {
         const fotoBlob = p?.foto ? await storage.readFile(`foto/${p.foto}`) : null
         rijen.push({ nr: nr++, tijd: fmt(i.start, true), duur: `${i.duur.toFixed(1)} s`, pose: poseLabel(p), notitie: i.notitie ?? p?.notitie ?? '', foto: fotoBlob ? await blobNaarDataUrl(fotoBlob) : undefined })
       }
+      const { bouwPdf } = await import('../lib/pdf')
       const doc = bouwPdf({ titel: routine.naam, lied: data.songs.find((s) => s.id === routine.liedId)?.naam ?? '—', versie: v.naam, totaal: fmt(st.totaal), maxDuur: routine.maxDuur ? fmt(routine.maxDuur) : undefined, aantalPoses: st.poses, aantalTransities: st.transities, rijen })
       const blob = doc.output('blob')
       const naam = await uniekeNaam(storage, 'exports', `${veiligeNaam(routine.naam)} - ${veiligeNaam(v.naam)}.pdf`)

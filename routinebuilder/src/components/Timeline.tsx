@@ -49,7 +49,7 @@ export function Timeline(p: Props) {
     const el = scroll.current, c = cv.current
     if (!el || !c) return
     const v0 = el.scrollLeft / p.pps, v1 = (el.scrollLeft + el.clientWidth) / p.pps
-    drawPeaks(c, p.song.peaks, p.song.duur, p.song.trim.start + v0, p.song.trim.start + v1)
+    drawPeaks(c, p.song.peaks, p.song.duur, p.song.trim.start + v0, p.song.trim.start + v1, '#c9c9c9')
   }
   useEffect(teken, [viewW, p.pps, p.song.peaks, p.song.trim.start, p.song.trim.eind])
   useEffect(() => { const el = scroll.current!; el.addEventListener('scroll', teken, { passive: true }); return () => el.removeEventListener('scroll', teken) })
