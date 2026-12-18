@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { download } from '../audio/export'
 import { uniekeNaam, veiligeNaam } from '../lib/audioFile'
+import { stillDataUrl } from '../lib/foto'
 import { fmt } from '../lib/format'
 import type { PdfRij } from '../lib/pdf'
 import { actieveVersie } from '../lib/routines'
@@ -25,7 +26,7 @@ export function PdfKnop({ routine }: { routine: Routine }) {
       for (const i of [...v.items].sort((a, b) => a.start - b.start)) {
         const p = data.poses.find((x) => x.id === i.poseId)
         const fotoBlob = p?.foto ? await storage.readFile(`foto/${p.foto}`) : null
-        rijen.push({ nr: nr++, tijd: fmt(i.start, true), duur: `${i.duur.toFixed(1)} s`, pose: poseLabel(p), notitie: i.notitie ?? p?.notitie ?? '', foto: fotoBlob ? await blobNaarDataUrl(fotoBlob) : undefined })
+        rijen.push({ nr: nr++, tijd: fmt(i.start, true), duur: `${i.duur.toFixed(1)} s`, pose: poseLabel(p), notitie: i.notitie ?? p?.notitie ?? '', foto: fotoBlob ? (/\.gif$/i.test(p!.foto!) ? await stillDataUrl(fotoBlob) : await blobNaarDataUrl(fotoBlob)) : undefined })
       }
       const { bouwPdf } = await import('../lib/pdf')
       const doc = bouwPdf({ titel: routine.naam, lied: data.songs.find((s) => s.id === routine.liedId)?.naam ?? '—', versie: v.naam, totaal: fmt(st.totaal), maxDuur: routine.maxDuur ? fmt(routine.maxDuur) : undefined, aantalPoses: st.poses, aantalTransities: st.transities, rijen })

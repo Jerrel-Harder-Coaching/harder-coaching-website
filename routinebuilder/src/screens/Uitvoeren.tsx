@@ -106,6 +106,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   const vlg = volgende(items, t)
   const vlgPose = data.poses.find((p) => p.id === vlg.item?.poseId)
   const fotoUrl = useFotoUrl(storage, vlgPose?.foto)
+  const nuUrl = useFotoUrl(storage, nuPose?.type === 'transitie' ? nuPose.foto : undefined)
   const tot = nu ? einde(nu) - t : vlg.in
   const notitie = nu ? (nu.notitie ?? nuPose?.notitie ?? '') : ''
   const eind = items.length ? Math.max(...items.map(einde)) : 1
@@ -136,6 +137,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
         <div className="u-nu">
           <div className="eyebrow" style={{ color: 'var(--lichtrood)' }}>{nu ? (nuPose?.type === 'transitie' ? 'Transitie' : 'Nu') : 'Wacht'}</div>
           <div className="u-pose">{nu ? poseLabel(nuPose) : vlg.item ? '—' : 'Klaar'}</div>
+          {nuUrl && <img src={nuUrl} alt="" className="u-gif" />}
           {notitie && <div className="u-notitie">{notitie}</div>}
           <div className="u-count" aria-label="Tijd tot de volgende wissel">{isFinite(tot) ? tot.toFixed(1) : ''}<span>{isFinite(tot) ? ' s' : ''}</span></div>
         </div>

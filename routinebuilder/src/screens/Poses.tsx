@@ -91,9 +91,10 @@ function PoseDialoog({ start, nieuw, onSluit }: { start: Pose; nieuw: boolean; o
         <div className="field"><label className="lbl" htmlFor="pno">{isPose ? 'Notitie (cue)' : 'Beschrijving van de beweging'}</label><textarea id="pno" value={p.notitie} onChange={(e) => set({ notitie: e.target.value })} /></div>
         <div className="field"><label className="lbl" htmlFor="pk">Kleur (optioneel)</label>
           <div className="row"><input id="pk" type="color" value={p.kleur ?? '#780000'} onChange={(e) => set({ kleur: e.target.value })} style={{ padding: 2, width: 60 }} />{p.kleur && <button className="btn sec klein" onClick={() => set({ kleur: undefined })}>Wissen</button>}</div></div>
-        {isPose && <div className="field"><span className="lbl">Foto</span>
+        <div className="field"><span className="lbl">{isPose ? 'Foto' : 'Gif van de beweging (optioneel)'}</span>
           {url && <img src={url} alt="" style={{ maxWidth: 200, borderRadius: 8 }} />}
-          <div className="row"><input type="file" accept="image/*" aria-label="Foto uploaden" onChange={(e) => void upload(e.target.files?.[0])} />{p.foto && <button className="btn sec klein" onClick={() => set({ foto: undefined })}>Foto verwijderen</button>}</div></div>}
+          <div className="row"><input type="file" accept={isPose ? 'image/*' : 'image/gif,image/*'} aria-label={isPose ? 'Foto uploaden' : 'Gif uploaden'} onChange={(e) => void upload(e.target.files?.[0])} />{p.foto && <button className="btn sec klein" onClick={() => set({ foto: undefined })}>Verwijderen</button>}</div>
+          {!isPose && <span className="muted small">Zet een video eerst om naar een gif (bijvoorbeeld met ezgif.com); de gif wordt getoond in de bibliotheek, op het uitvoerscherm en (als stilstaand beeld) in de PDF.</span>}</div>
         <div className="row"><button className="btn" onClick={opslaan}>Opslaan</button><button className="btn sec" onClick={onSluit}>Annuleren</button><span className="spacer" />{!nieuw && <button className="btn sec klein" onClick={verwijder}>Verwijderen</button>}</div>
       </div>
     </div>
