@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { Nav } from '../App'
 import { RunLog } from '../components/RunLog'
 import { Oefenmotor, type Fase } from '../audio/oefenmotor'
+import { Opnemer } from '../lib/recorder'
+import type { Run } from '../model/types'
 import { useFotoUrl } from '../lib/foto'
 import { fmt } from '../lib/format'
 import { actieveVersie } from '../lib/routines'
@@ -24,9 +26,30 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   const [klaar, setKlaar] = useState(false)
   const [geluid, setGeluid] = useState(data.config.geluid)
   const [tempo, setTempoState] = useState(1)
+  const [opnemen, setOpnemen] = useState(false)
+  const [mic, setMic] = useState(false)
+  const [recFout, setRecFout] = useState('')
+  const [opname, setOpname] = useState<Run['opname']>()
+  const rec = useRef<Opnemer | null>(null)
+  const preview = useRef<HTMLVideoElement>(null)
   const items = versie?.items ?? []
   const itemsRef = useRef(items); itemsRef.current = items
 
+  const afrondenOpname = async (m: Oefenmotor | null) => {
+    const r = rec.current; rec.current = null
+    if (!r) return
+    try {
+      const res = await r.stop()
+      setOpname({ bestand: res.bestand, liedStartOffset: m?.liedStartMs ? (m.liedStartMs - res.startMs) / 1000 : 0 })
+    } catch (e) { setRecFout(`Opname opslaan mislukt: ${(e as Error).message}`) }
+  }
+  useEffect(() => () => { void rec.current?.stop().catch(() => undefined) }, [])
+  const schakelOpname = async (aan: boolean) => {
+    setRecFout('')
+    if (!aan) { await afrondenOpname(motor.current); setOpnemen(false); return }
+    try { rec.current = await Opnemer.maak(storage, mic); setOpnemen(true); if (preview.current) preview.current.srcObject = rec.current.stream }
+    catch (e) { setRecFout(`Camera niet beschikbaar: ${(e as Error).message}`); setOpnemen(false) }
+  }
   const sluit = () => { motor.current?.dispose(); if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined); nav({ tab: 'routines', editor: routineId }) }
 
   useEffect(() => {
@@ -34,7 +57,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
     player.volume = data.config.liedVolume
     const m = new Oefenmotor(player, itemsRef.current, data.poses, geluid, data.config.startAftelling, data.config.loopPauze)
     motor.current = m
-    m.onKlaar = () => setKlaar(true)
+    m.onKlaar = () => { void afrondenOpname(m).finally(() => setKlaar(true)) }
     m.start()
     const iv = setInterval(() => setFrame((f) => f + 1), 50)
     return () => { clearInterval(iv); m.dispose(); motor.current = null }
@@ -99,7 +122,8 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
         {m?.loop && <span className="u-info" style={{ color: 'var(--geel)' }}>Loop {m.loop.aan ? 'aan' : 'uit'} {fmt(m.loop.a)}–{fmt(m.loop.b)}</span>}
         <button className="btn sec klein" onClick={() => m?.stop()}>Stoppen (Esc)</button>
       </div>
-      {fout && <div className="melding fout">{fout}</div>}
+      {(fout || recFout) && <div className="melding fout" role="alert">{fout || recFout}</div>}
+      <video ref={preview} className="u-preview" muted autoPlay playsInline style={{ display: opnemen ? 'block' : 'none' }} />
 
       {(fase === 'aftellen' || fase === 'pauze') && (
         <div className="u-overlay" role="status" aria-live="polite">
@@ -143,10 +167,12 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
         <button className="btn sec" onClick={() => zetTempo((m?.tempo ?? 1) + 0.1)} aria-label="Tempo hoger">Tempo +</button>
         <label><input type="checkbox" checked={geluid.transitie} onChange={(e) => bewaarGeluid({ ...geluid, transitie: e.target.checked })} /> Toon transitie</label>
         <label><input type="checkbox" checked={geluid.pose} onChange={(e) => bewaarGeluid({ ...geluid, pose: e.target.checked })} /> Toon pose</label>
+        <label><input type="checkbox" checked={opnemen} onChange={(e) => void schakelOpname(e.target.checked)} /> Neem mezelf op</label>
+        {!opnemen && <label><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> met microfoon</label>}
         <label>Volume <input type="range" min={0} max={1} step={0.05} value={geluid.volume} onChange={(e) => bewaarGeluid({ ...geluid, volume: +e.target.value })} /></label>
         <span className="small" style={{ color: '#999' }}>Spatie pauze · ←/→ 5 s (shift: blok) · A/B/L loop · [ ] tempo · M geluid · Esc stop</span>
       </div>
-      {klaar && <RunLog routineId={routineId} versieId={versie.id} onSluit={sluit} />}
+      {klaar && <RunLog routineId={routineId} versieId={versie.id} opname={opname} onSluit={sluit} />}
     </div>
   )
 }

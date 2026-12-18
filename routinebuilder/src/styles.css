@@ -132,3 +132,7 @@ table.t tr.actief { background: var(--warm); }
 .u-overlay { position: absolute; inset: 0; background: rgba(17,17,17,.9); z-index: 10; display: grid; place-content: center; text-align: center; }
 .u-groot { font: 700 clamp(10rem, 40vw, 30rem)/1 Oswald; color: #fff; }
 .uitvoer .melding { color: #111; }
+.u-preview { position: absolute; right: 28px; top: 56px; width: 200px; border-radius: 10px; border: 2px solid var(--rood); z-index: 20; transform: scaleX(-1); background: #000; }
+.terug-grid { display: grid; grid-template-columns: minmax(280px, 40%) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .terug-grid { grid-template-columns: 1fr; } }
+.terug-video { width: 100%; background: #000; border-radius: 12px; }

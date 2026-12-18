@@ -8,7 +8,7 @@ import { useApp } from '../store'
 
 /** Na een run: beoordeling, notitie en per blok "dit stuk zit nog niet". */
 export function RunLog({ routineId, versieId, opname, onSluit }: { routineId: string; versieId: string; opname?: Run['opname']; onSluit: () => void }) {
-  const { data, update } = useApp()
+  const { data, storage, update } = useApp()
   const routine = data.routines.find((r) => r.id === routineId)
   const versie = routine?.versies.find((v) => v.id === versieId)
   const [b, setB] = useState<Beoordeling>('bijna')
@@ -40,8 +40,8 @@ export function RunLog({ routineId, versieId, opname, onSluit }: { routineId: st
           ))}
         </div>
         <div className="field"><label className="lbl" htmlFor="rln">Notitie</label><textarea id="rln" value={notitie} onChange={(e) => setNotitie(e.target.value)} /></div>
-        {opname && <p className="muted small">Je opname staat in de map opnames/ en is terug te kijken via het Oefenlog.</p>}
-        <div className="row"><button className="btn" onClick={bewaar}>Opslaan</button><button className="btn sec" onClick={onSluit}>Niet bewaren</button></div>
+        {opname && <p className="muted small">Je opname staat in de map opnames/ op je computer. Bij "Niet bewaren" wordt hij verwijderd.</p>}
+        <div className="row"><button className="btn" onClick={bewaar}>Opslaan</button><button className="btn sec" onClick={() => { if (opname) void storage.remove(`opnames/${opname.bestand}`); onSluit() }}>Niet bewaren</button></div>
       </div>
     </div>
   )

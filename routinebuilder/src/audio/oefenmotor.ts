@@ -17,7 +17,7 @@ export class Oefenmotor {
   tempo = 1
   geluid: Geluid
   onKlaar?: () => void
-  /** Liedtijd waarop de run begon (voor de opname-synchronisatie), in performance.now()-milliseconden. */
+  /** Tijdstip (performance.now) waarop het liedje voor het eerst startte, voor de opname-synchronisatie. */
   liedStartMs = 0
 
   private events: Toon[]
@@ -59,7 +59,7 @@ export class Oefenmotor {
     this.doorTot = vanaf - 0.001
     this.player.rate = this.tempo
     this.fase = 'spelen'
-    this.liedStartMs = performance.now()
+    if (!this.liedStartMs) this.liedStartMs = performance.now()
     void this.player.play().catch(() => undefined)
   }
 

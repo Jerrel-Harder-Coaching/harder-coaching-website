@@ -24,6 +24,7 @@ interface Props {
   onSeek: (t: number) => void
   onLoop: (l: Loop | null) => void
   onDropPose: (poseId: string, t: number) => void
+  readOnly?: boolean
 }
 
 const HOOGTE_RULER = 28, HOOGTE_GOLF = 110
@@ -90,6 +91,7 @@ export function Timeline(p: Props) {
   }
 
   const startMove = (e: React.PointerEvent, it: Item) => {
+    if (pr.current.readOnly) { e.stopPropagation(); p.onSelect(it.id); return }
     p.onSelect(it.id)
     const base = p.items, x0 = e.clientX
     sleep(e, (ev) => {
@@ -101,6 +103,7 @@ export function Timeline(p: Props) {
     })
   }
   const startResize = (e: React.PointerEvent, it: Item, rand: 'start' | 'eind') => {
+    if (pr.current.readOnly) { e.stopPropagation(); return }
     p.onSelect(it.id)
     const base = p.items
     sleep(e, (ev) => { const q = pr.current; q.onChange(resizeItem(base, it.id, rand, snapT(tijdVan(ev.clientX), it.id), q.dur)) })
@@ -108,6 +111,7 @@ export function Timeline(p: Props) {
 
   // Liniaal: klikken = springen, slepen = loop kiezen
   const rulerDown = (e: React.PointerEvent) => {
+    if (pr.current.readOnly) { e.stopPropagation(); pr.current.onSeek(tijdVan(e.clientX)); return }
     const x0 = e.clientX, t0 = snapT(tijdVan(e.clientX)); let sleepte = false
     sleep(e, (ev) => {
       if (!sleepte && Math.abs(ev.clientX - x0) < 4) return
@@ -117,6 +121,7 @@ export function Timeline(p: Props) {
     }, () => { if (!sleepte) pr.current.onSeek(tijdVan(x0)) })
   }
   const loopHandle = (e: React.PointerEvent, welk: 'a' | 'b') => {
+    if (pr.current.readOnly) return
     sleep(e, (ev) => {
       const l = pr.current.loop; if (!l) return
       const t = snapT(tijdVan(ev.clientX))
@@ -133,7 +138,7 @@ export function Timeline(p: Props) {
     <div className="tl-scroll" ref={scroll}>
       <div className="tl-inner" ref={inner} style={{ width: breedte, height: HOOGTE_RULER + HOOGTE_GOLF }}
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
+        onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
         onPointerDown={() => p.onSelect(undefined)}>
         <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} aria-hidden />
         <div className="tl-ruler" style={{ height: HOOGTE_RULER }} onPointerDown={rulerDown} data-testid="ruler">
