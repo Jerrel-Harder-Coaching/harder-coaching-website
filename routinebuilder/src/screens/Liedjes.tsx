@@ -43,7 +43,7 @@ export function Liedjes({ nav }: { nav: Nav }) {
     <div>
       <PageHead titel="Liedjes" info={{ titel: 'Liedjes', children: <>
         <p>Hier beheer je de muziek waar je routines op staan. Voeg een liedje toe (mp3, m4a, wav of ogg), snijd het bij en stel de fades in.</p>
-        <ul><li>Kies links een liedje om het te bewerken. Het originele bestand blijft altijd ongewijzigd.</li><li>Klik in de golfvorm om het liedje vanaf dat punt af te spelen.</li><li>Gebruik daarna <strong>Routines</strong> om poses en transities op de muziek te zetten.</li></ul></> }}>{kies}</PageHead>
+        <ul><li>Kies links een liedje om het te bewerken. Het originele bestand blijft altijd ongewijzigd.</li><li>Klik in de golfvorm om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door.</li><li>Gebruik daarna <strong>Routines</strong> om poses en transities op de muziek te zetten.</li></ul></> }}>{kies}</PageHead>
       <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden onChange={(e) => void upload(e.target.files)} data-testid="song-upload" />
       {bezig && <Banner><Spinner tekst={`Verwerken: ${bezig}`} /></Banner>}
       {fout && <Banner soort="fout">{fout}</Banner>}
@@ -126,14 +126,14 @@ function SongDetail({ song, onGone }: { song: Song; nav: Nav; onGone: () => void
           <InfoKnop titel="Bijsnijden, fades en afspelen"><p>Boven de golfvorm zie je het hele liedje. Wat je hoort en gebruikt in routines is alleen het stuk tussen de twee rode handvatten.</p>
             <h3>Bijsnijden</h3><ul><li>Sleep het linker en rechter handvat, of typ een tijd bij <em>Begin</em> en <em>Eind</em>.</li><li>Met de pijltjestoetsen verschuif je een geselecteerd handvat 0,1 s (met Shift 1 s).</li></ul>
             <h3>Fade-in en fade-out</h3><ul><li>Een fade laat het geluid geleidelijk aanzwellen aan het begin of wegsterven aan het eind.</li><li>De rode golf is wat je hoort: je ziet hem smaller worden waar de fade zit. De grijze schaduw is het origineel.</li><li>Sleep het gele bolletje, of typ het aantal seconden. De gele lijnen laten het volumeverloop zien.</li></ul>
-            <h3>Afspelen</h3><p>Klik ergens in de golf om vanaf dat punt af te spelen. Je hoort de fades ook tijdens het afspelen.</p></InfoKnop>
+            <h3>Afspelen</h3><p>Klik ergens in de golf om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan en druk je zelf op afspelen. Je hoort de fades ook tijdens het afspelen.</p></InfoKnop>
           <button className="ibtn" aria-label="Liedje verwijderen" title="Uit de lijst halen" onClick={() => void verwijder()}><Icon naam="trash" size={20} /></button></div>
         <div className="field"><label className="lbl" htmlFor="sn">Naam</label><input id="sn" value={song.naam} onChange={(e) => set({ naam: e.target.value })} /></div>
         {fout && <Banner soort="fout">{fout}</Banner>}
         <Waveform peaks={song.peaks} duur={song.duur} trim={song.trim} onTrim={setTrim} fadeIn={song.fadeIn} fadeOut={song.fadeOut} onFades={(f) => set(f)}
           punten={punten.map((t) => t + song.trim.start)} playhead={spelend || pos > 0 ? song.trim.start + pos : undefined}
-          onSeek={(t) => { if (player && t >= song.trim.start && t <= song.trim.eind) { player.time = t - song.trim.start; setPos(t - song.trim.start); void player.play().then(() => setSpelend(true)).catch(() => undefined) } }} />
-        <p className="muted small" style={{ margin: '8px 0 16px' }}>Klik in de golf om vanaf die plek af te spelen. Sleep de rode handvatten om bij te snijden en de gele bolletjes om de fades in te stellen.</p>
+          onSeek={(t) => { if (player && t >= song.trim.start && t <= song.trim.eind) { player.time = t - song.trim.start; setPos(t - song.trim.start) } }} />
+        <p className="muted small" style={{ margin: '8px 0 16px' }}>Klik in de golf om naar die plek te springen (de muziek speelt door als hij al liep). Sleep de rode handvatten om bij te snijden en de gele bolletjes om de fades in te stellen.</p>
         <div className="row" style={{ marginBottom: 20 }}>
           <button className="ibtn filled lg" aria-label={spelend ? 'Pauze' : 'Afspelen'} onClick={() => void toggle()} disabled={!player}><Icon naam={spelend ? 'pause' : 'play'} size={28} /></button>
           <span className="num" style={{ fontSize: '1.4rem' }}>{fmt(pos, true)} <span className="muted" style={{ fontWeight: 400 }}>/ {fmt(dur, true)}</span></span>

@@ -374,3 +374,8 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .wave-dim { background: rgba(17,17,17,.4) !important; }
 .procent-veld input { width: 64px !important; flex: none; }
 .gate-card h1 { margin-bottom: var(--s4); }
+
+/* Lichte gele lijn onder de muis: laat zien waar een klik terechtkomt */
+.tl-hover { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--geel); opacity: .4; pointer-events: none; z-index: 4; display: none; will-change: transform; }
+.wave-hover { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--geel); opacity: .4; pointer-events: none; display: none; }
+@media (pointer: coarse) { .tl-hover, .wave-hover { display: none !important; } }

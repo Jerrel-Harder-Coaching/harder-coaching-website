@@ -23,6 +23,7 @@ interface Props {
 export function Waveform({ peaks, duur, trim, onTrim, fadeIn, fadeOut, onFades, punten, playhead, onSeek }: Props) {
   const cv = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  const hov = useRef<HTMLDivElement>(null)
   const dur = trim.eind - trim.start
   useEffect(() => {
     const draw = () => cv.current && drawPeaks(cv.current, peaks, duur, 0, duur, '#780000', { start: trim.start, eind: trim.eind, spook: '#d4d4d4', gain: (t) => fadeGain(t - trim.start, dur, fadeIn, fadeOut) })
@@ -68,7 +69,9 @@ export function Waveform({ peaks, duur, trim, onTrim, fadeIn, fadeOut, onFades, 
 
   const inX = x(trim.start + fadeIn), uitX = x(trim.eind - fadeOut)
   return (
-    <div ref={box} className="wave" onClick={(e) => onSeek?.(toTime(e.clientX))}>
+    <div ref={box} className="wave" onClick={(e) => onSeek?.(toTime(e.clientX))}
+      onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.left = pct(toTime(e.clientX)) } }}
+      onPointerLeave={() => { if (hov.current) hov.current.style.display = 'none' }}>
       <canvas ref={cv} aria-label="Geluidsgolf" />
       <div className="wave-dim" style={{ left: 0, width: pct(trim.start) }} />
       <div className="wave-dim" style={{ left: pct(trim.eind), right: 0 }} />
@@ -77,6 +80,7 @@ export function Waveform({ peaks, duur, trim, onTrim, fadeIn, fadeOut, onFades, 
         {fadeOut > 0 && <><polyline points={`${uitX},2 ${x(trim.eind)},50`} /><polyline points={`${uitX},98 ${x(trim.eind)},50`} /></>}
       </svg>
       {punten?.map((t) => <div key={t} className="wave-punt" style={{ left: pct(t) }} />)}
+      <div className="wave-hover" ref={hov} />
       {playhead !== undefined && <div className="wave-play" style={{ left: pct(playhead) }} />}
       {(['start', 'eind'] as const).map((w) => (
         <div key={w} className="wave-handle" tabIndex={0} role="slider" aria-label={w === 'start' ? 'Begin bijsnijden' : 'Eind bijsnijden'}

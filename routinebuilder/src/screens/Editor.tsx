@@ -78,11 +78,8 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
     await player.play(); setSpelend(true)
   }, [player])
 
-  // Klikken op de tijdlijn: spring daarheen en speel vanaf dat punt.
-  const seekEnSpeel = useCallback(async (t: number) => {
-    seek(t)
-    if (player && !player.playing) { try { await player.play(); setSpelend(true) } catch { /* autoplay geblokkeerd */ } }
-  }, [player, seek])
+  // Klikken op de tijdlijn: spring daarheen. De muziek speelt alleen door als hij al liep; anders blijft hij op die plek staan.
+  const seekEnSpeel = useCallback((t: number) => seek(t), [seek])
 
   const toevoegen = useCallback((poseId: string, t: number) => {
     const pose = data.poses.find((p) => p.id === poseId)
@@ -150,7 +147,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
       <PageHead sub={song?.naam ?? 'Liedje ontbreekt'} info={{ titel: 'Routine bewerken', children: <>
         <p>Hier zet je poses en transities op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
         <h3>Blokken plaatsen</h3><ul><li>Sleep een pose uit de lijst rechts op de tijdlijn, of klik op <strong>+</strong> om hem op de eerstvolgende vrije plek te zetten.</li><li>Sleep een blok om het te verplaatsen. Sleep de randen om de duur te wijzigen.</li><li>Blokken overlappen nooit. Als er geen plek is, krijg je een melding.</li><li>Klik op een blok om pose, tijd, duur en notitie aan te passen (onderaan). Esc deselecteert.</li></ul>
-        <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om vanaf dat punt af te spelen.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
+        <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan. Een lichte gele lijn laat zien waar je muis staat.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
         <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
         titel={<input aria-label="Naam routine" className="titel-input" value={routine.naam} onChange={(e) => setRoutine((r) => ({ ...r, naam: e.target.value }))} />}>
         <PdfKnop routine={routine} />
@@ -211,7 +208,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
           </div>
           {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} loop={loop}
             getTime={() => (player ? player.time : stand.current)} playing={() => !!player?.playing}
-            onChange={setItems} onSelect={setSel} onSeek={(t) => void seekEnSpeel(t)} onLoop={setLoop} onDropPose={toevoegen} />}
+            onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}
 
           <section className="card" style={{ marginTop: 16 }}>

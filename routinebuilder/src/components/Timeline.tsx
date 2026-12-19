@@ -36,6 +36,7 @@ export function Timeline(p: Props) {
   const inner = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
   const ph = useRef<HTMLDivElement>(null)
+  const hov = useRef<HTMLDivElement>(null)
   const [viewW, setViewW] = useState(800)
   const pr = useRef(p); pr.current = p
   const breedte = Math.max(p.dur * p.pps, viewW)
@@ -141,6 +142,8 @@ export function Timeline(p: Props) {
       <div className="tl-inner" ref={inner} style={{ width: breedte, height: TOTAAL }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
+        onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.transform = `translateX(${Math.max(0, Math.min(p.dur, tijdVan(e.clientX))) * p.pps}px)` } }}
+        onPointerLeave={() => { if (hov.current) hov.current.style.display = 'none' }}
         onPointerDown={() => p.onSelect(undefined)}>
         <div className="tl-baan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} aria-hidden />
         <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} onPointerDown={(e) => { e.stopPropagation(); p.onSelect(undefined); p.onSeek(tijdVan(e.clientX)) }} data-testid="golf" />
@@ -172,6 +175,7 @@ export function Timeline(p: Props) {
             )
           })}
         </div>
+        <div className="tl-hover" ref={hov} />
         <div className="tl-ph" ref={ph} />
       </div>
     </div>
