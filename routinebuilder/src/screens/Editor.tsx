@@ -29,6 +29,8 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
   const [sel, setSel] = useState<string>()
   const [snap, setSnap] = useState<SnapMode>(data.config.snap)
   const [pps, setPps] = useState(40)
+  const hoverT = useRef<number | null>(null)
+  const ppsRef = useRef(pps); ppsRef.current = pps
   const punten = useMemo(() => (song ? zichtbarePunten(song) : []), [song])
   const [tempo, setTempo] = useState(1)
   const [loop, setLoop] = useState<Loop | null>(null)
@@ -104,6 +106,17 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
       const tg = e.target as HTMLElement
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tg.tagName) || tg.isContentEditable || tg.closest('[role=dialog]')) return
       if (e.key === 'Escape') setSel(undefined)
+      else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = hoverT.current
+        if (t === null) return
+        e.preventDefault()
+        setRoutine((r) => {
+          const lijst = r.markers ?? []
+          const dichtbij = lijst.findIndex((m) => Math.abs(m - t) < 8 / ppsRef.current)
+          const nieuw = dichtbij >= 0 ? lijst.filter((_, i) => i !== dichtbij) : [...lijst, Math.round(Math.max(0, Math.min(dur, t)) * 100) / 100].sort((a, b) => a - b)
+          return { ...r, markers: nieuw }
+        })
+      }
       else if (e.code === 'Space') { e.preventDefault(); void toggle() }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); verwijder(sel) } }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); if (sel) dupliceer(sel) }
@@ -147,8 +160,9 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
       <PageHead sub={song?.naam ?? 'Liedje ontbreekt'} info={{ titel: 'Routine bewerken', children: <>
         <p>Hier zet je poses en transities op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
         <h3>Blokken plaatsen</h3><ul><li>Sleep een pose uit de lijst rechts op de tijdlijn, of klik op <strong>+</strong> om hem op de eerstvolgende vrije plek te zetten.</li><li>Sleep een blok om het te verplaatsen. Sleep de randen om de duur te wijzigen.</li><li>Blokken overlappen nooit. Als er geen plek is, krijg je een melding.</li><li>Klik op een blok om pose, tijd, duur en notitie aan te passen (onderaan). Esc deselecteert.</li></ul>
+        <h3>Markers</h3><p>Zet de muis op de tijdlijn en druk op <kbd>M</kbd> om een blauwe marker te plaatsen, bijvoorbeeld op een moment waar een pose moet beginnen. Blokken klikken vast aan markers. Sleep het vlaggetje bovenin om een marker te verplaatsen. Markers horen bij de routine en gelden voor alle versies.</p>
         <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan. Een lichte gele lijn laat zien waar je muis staat.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
-        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
+        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
         titel={<input aria-label="Naam routine" className="titel-input" value={routine.naam} onChange={(e) => setRoutine((r) => ({ ...r, naam: e.target.value }))} />}>
         <PdfKnop routine={routine} />
         <button className="btn icon-l" disabled={!items.length || !song} onClick={() => nav({ full: 'uitvoeren', routineId, versieId: versie.id })}><Icon naam="play" size={20} />Oefenen</button>
@@ -206,7 +220,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
               {loop && <button className="ibtn sm" aria-label="Loop wissen" title="Loop wissen" onClick={() => setLoop(null)}><Icon naam="close" size={18} /></button>}
             </div>
           </div>
-          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} loop={loop}
+          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} onHover={(t) => { hoverT.current = t }} loop={loop}
             getTime={() => (player ? player.time : stand.current)} playing={() => !!player?.playing}
             onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}

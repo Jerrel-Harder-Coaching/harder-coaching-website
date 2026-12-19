@@ -22,3 +22,22 @@ test('klikken op de tijdlijn springt alleen; speelt door als de muziek al liep; 
   await golf.click({ position: { x: 500, y: 40 } })
   await expect(page.getByRole('button', { name: 'Pauze' })).toBeVisible()
 })
+
+test('M zet en wist een marker op de plek van de muis', async ({ page }) => {
+  await maakRoutine(page)
+  const golf = page.getByTestId('golf')
+  await golf.hover({ position: { x: 300, y: 40 } })
+  await page.keyboard.press('m')
+  await expect(page.getByTestId('marker')).toHaveCount(1)
+  await golf.hover({ position: { x: 600, y: 40 } })
+  await page.keyboard.press('m')
+  await expect(page.getByTestId('marker')).toHaveCount(2)
+  await page.screenshot({ path: 'test-results/markers.png' })
+  await golf.hover({ position: { x: 302, y: 40 } })
+  await page.keyboard.press('m')
+  await expect(page.getByTestId('marker')).toHaveCount(1)
+  // Zonder muis op de tijdlijn gebeurt er niets
+  await page.mouse.move(5, 5)
+  await page.keyboard.press('m')
+  await expect(page.getByTestId('marker')).toHaveCount(1)
+})

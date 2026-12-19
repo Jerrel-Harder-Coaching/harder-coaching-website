@@ -54,6 +54,7 @@ export interface Routine {
   naam: string
   liedId: string
   maxDuur?: number
+  markers?: number[] // eigen markers op de tijdlijn (seconden vanaf het getrimde begin), geldt voor alle versies
   versies: Versie[]
   actieveVersieId: string
 }

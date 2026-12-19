@@ -17,6 +17,9 @@ interface Props {
   selected?: string
   maxEinde?: number
   punten?: number[] // muziekpunten, seconden vanaf het getrimde begin
+  markers?: number[] // eigen markers van de gebruiker
+  onMarkers?: (m: number[]) => void
+  onHover?: (t: number | null) => void // tijd onder de muis, of null als de muis weg is
   loop: Loop | null
   getTime: () => number
   playing: () => boolean
@@ -85,7 +88,7 @@ export function Timeline(p: Props) {
     return Math.max(0, Math.min(p.dur, (clientX - r.left) / p.pps))
   }
   const drempel = () => 8 / pr.current.pps
-  const snapT = (t: number, skip?: string) => { const q = pr.current; return snapTime(t, q.snap, q.song.bpm, q.song.beatOffset, randen(q.items, skip), drempel(), q.punten) }
+  const snapT = (t: number, skip?: string) => { const q = pr.current; return snapTime(t, q.snap, q.song.bpm, q.song.beatOffset, [...randen(q.items, skip), ...(q.markers ?? [])], drempel(), [...(q.punten ?? []), ...(q.markers ?? [])]) }
 
   const sleep = (e: React.PointerEvent, fn: (ev: PointerEvent) => void, klaar?: () => void) => {
     e.preventDefault(); e.stopPropagation()
@@ -110,6 +113,17 @@ export function Timeline(p: Props) {
     p.onSelect(it.id)
     const base = p.items
     sleep(e, (ev) => { const q = pr.current; q.onChange(resizeItem(base, it.id, rand, snapT(tijdVan(ev.clientX), it.id), q.dur)) })
+  }
+
+  const startMarker = (e: React.PointerEvent, idx: number) => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onMarkers) return
+    sleep(e, (ev) => {
+      const q = pr.current, lijst = q.markers ?? []
+      const rest = lijst.filter((_, i) => i !== idx)
+      const t = snapTime(tijdVan(ev.clientX), q.snap, q.song.bpm, q.song.beatOffset, [...randen(q.items), ...rest], drempel(), [...(q.punten ?? []), ...rest])
+      q.onMarkers?.(lijst.map((m, i) => (i === idx ? Math.round(t * 100) / 100 : m)))
+    })
   }
 
   // Liniaal: klikken = springen, slepen = loop kiezen
@@ -142,8 +156,8 @@ export function Timeline(p: Props) {
       <div className="tl-inner" ref={inner} style={{ width: breedte, height: TOTAAL }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
-        onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.transform = `translateX(${Math.max(0, Math.min(p.dur, tijdVan(e.clientX))) * p.pps}px)` } }}
-        onPointerLeave={() => { if (hov.current) hov.current.style.display = 'none' }}
+        onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.transform = `translateX(${Math.max(0, Math.min(p.dur, tijdVan(e.clientX))) * p.pps}px)` }; p.onHover?.(tijdVan(e.clientX)) }}
+        onPointerLeave={() => { if (hov.current) hov.current.style.display = 'none'; p.onHover?.(null) }}
         onPointerDown={() => p.onSelect(undefined)}>
         <div className="tl-baan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} aria-hidden />
         <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} onPointerDown={(e) => { e.stopPropagation(); p.onSelect(undefined); p.onSeek(tijdVan(e.clientX)) }} data-testid="golf" />
@@ -175,6 +189,11 @@ export function Timeline(p: Props) {
             )
           })}
         </div>
+        {p.markers?.map((t, i) => (
+          <div key={i} className="tl-marker" data-testid="marker" style={{ left: t * p.pps, height: TOTAAL }}>
+            <span className="tl-flag" title={`Marker ${fmt(t, true)}. Sleep om te verplaatsen, M erop om te wissen.`} onPointerDown={(e) => startMarker(e, i)} />
+          </div>
+        ))}
         <div className="tl-hover" ref={hov} />
         <div className="tl-ph" ref={ph} />
       </div>
