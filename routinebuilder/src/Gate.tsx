@@ -1,12 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import logo from './assets/merk-logo.png'
 import { FsStorage, fsSupported, loadHandle, permissionState, pickDirectory, requestPermission } from './storage/fsStorage'
 import { MemoryStorage } from './storage/memoryStorage'
 import type { Storage } from './storage/types'
+import { Icon } from './ui/Icon'
+import { Banner } from './ui/Ui'
 
 type Fase = 'laden' | 'niet-ondersteund' | 'kies' | 'herstel' | 'klaar'
 
+function Scherm({ children }: { children: ReactNode }) {
+  return (
+    <main className="gate">
+      <div className="gate-merk dark">
+        <img src={logo} alt="Harder Coaching" />
+        <h2>Routine Builder</h2>
+      </div>
+      <div className="gate-form"><div className="card gate-card">{children}</div></div>
+    </main>
+  )
+}
+
 /** Regelt browsercheck, map kiezen en toegang herstellen. Rendert children pas als er opslag is. */
-export function Gate({ children }: { children: (s: Storage, nieuweMap: () => Promise<void>) => React.ReactNode }) {
+export function Gate({ children }: { children: (s: Storage, nieuweMap: () => Promise<void>) => ReactNode }) {
   const [fase, setFase] = useState<Fase>('laden')
   const [storage, setStorage] = useState<Storage | null>(null)
   const [handle, setHandle] = useState<FileSystemDirectoryHandle | null>(null)
@@ -36,31 +51,31 @@ export function Gate({ children }: { children: (s: Storage, nieuweMap: () => Pro
     catch (e) { setFout((e as Error).message) }
   }
 
-  if (fase === 'laden') return <main className="center-screen"><p className="eyebrow">Laden…</p></main>
+  if (fase === 'laden') return <Scherm><div className="skeleton" style={{ height: 24, width: '40%', marginBottom: 16 }} /><div className="skeleton" style={{ height: 80 }} /></Scherm>
   if (fase === 'niet-ondersteund') return (
-    <main className="center-screen"><div className="card narrow">
-      <p className="eyebrow">Routine Builder</p><h1>Andere browser nodig</h1><div className="bar" />
+    <Scherm>
+      <h1>Andere browser nodig</h1>
       <p>Deze app werkt alleen in <strong>Chrome of Edge op een computer</strong>. Je browser kan niet in een map op je computer schrijven, en dat heeft de app nodig om je routines, liedjes en opnames op te slaan.</p>
       <p className="muted small">Safari, Firefox en mobiele browsers worden niet ondersteund.</p>
-    </div></main>
+    </Scherm>
   )
   if (fase === 'kies') return (
-    <main className="center-screen"><div className="card narrow">
-      <p className="eyebrow">Routine Builder</p><h1>Kies je map</h1><div className="bar" />
+    <Scherm>
+      <h1>Kies je map</h1>
       <p>Alles wat je maakt blijft op jouw computer, in een map die je zelf kiest. Er wordt niets naar een server gestuurd en je hebt geen account nodig.</p>
-      <p>Kies een lege map (of de map die je eerder gebruikte). De app zet er gewone bestanden in: je routines, liedjes, foto's en opnames.</p>
-      {fout && <div className="melding fout" role="alert">{fout}</div>}
-      <button className="btn" onClick={kies}>Kies map</button>
-    </div></main>
+      <p>Kies een lege map, of de map die je eerder gebruikte. De app zet er gewone bestanden in: routines, liedjes, foto's en opnames.</p>
+      {fout && <Banner soort="fout">{fout}</Banner>}
+      <button className="btn lg icon-l" onClick={kies}><Icon naam="folder" size={20} />Kies map</button>
+    </Scherm>
   )
   if (fase === 'herstel') return (
-    <main className="center-screen"><div className="card narrow">
-      <p className="eyebrow">Routine Builder</p><h1>Welkom terug</h1><div className="bar" />
+    <Scherm>
+      <h1>Welkom terug</h1>
       <p>Je map <strong>{handle?.name}</strong> is onthouden. Je browser vraagt eenmalig opnieuw om toestemming.</p>
-      {fout && <div className="melding fout" role="alert">{fout}</div>}
-      <div className="row"><button className="btn" onClick={herstel}>Toegang herstellen</button><button className="btn sec" onClick={kies}>Andere map kiezen</button></div>
-    </div></main>
+      {fout && <Banner soort="fout">{fout}</Banner>}
+      <div className="row"><button className="btn lg" onClick={herstel}>Toegang herstellen</button><button className="btn text" onClick={kies}>Andere map kiezen</button></div>
+    </Scherm>
   )
-  const nieuweMap = async () => { setFase('laden'); setStorage(null); await kies(); }
+  const nieuweMap = async () => { setFase('laden'); setStorage(null); await kies() }
   return <>{children(storage!, nieuweMap)}</>
 }

@@ -4,5 +4,6 @@ import '@fontsource/manrope/300.css'
 import '@fontsource/manrope/800.css'
 import './styles.css'
 import { App } from './App'
+import { UiProvider } from './ui/Ui'
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<UiProvider><App /></UiProvider>)

@@ -57,3 +57,11 @@ describe('stats', () => {
   it('telt vanaf het eerste blok', () => expect(stats(l, poses)).toMatchObject({ totaal: 10, poses: 2, transities: 1, begin: 4, eind: 14 }))
   it('maximale duur vanaf het eerste blok', () => { expect(maxEinde(l, 8)).toBe(12); expect(maxEinde(l)).toBeUndefined() })
 })
+
+describe('snappen op muziekpunten', () => {
+  it('kiest het dichtstbijzijnde punt, ook ver weg', () => {
+    expect(snapTime(4.3, 'punten', undefined, undefined, [], 0.1, [2, 4.5, 7])).toBe(4.5)
+    expect(snapTime(6, 'punten', undefined, undefined, [], 0.1, [2, 4.5, 7])).toBe(7)
+  })
+  it('zonder punten blijft de tijd gelijk', () => { expect(snapTime(3.3, 'punten', undefined, undefined, [], 0.1, [])).toBe(3.3) })
+})

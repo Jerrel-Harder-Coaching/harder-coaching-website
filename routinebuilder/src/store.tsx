@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { loadAll, Saver, type Data, type DirtyKey, type SaveStatus } from './storage/repo'
 import type { Storage } from './storage/types'
+import { Banner } from './ui/Ui'
 
 interface Ctx {
   data: Data
@@ -51,11 +52,11 @@ export function AppProvider({ storage, children }: { storage: Storage; children:
 
   const value = useMemo(() => (data ? { data, storage, status, statusMsg, update, flush } : null), [data, storage, status, statusMsg, update, flush])
   if (err) return (
-    <main className="center-screen"><div className="card narrow">
-      <p className="eyebrow">Fout bij laden</p><h1>Je map kon niet worden gelezen</h1><div className="bar" />
-      <p>{err}</p><p>Er is niets overschreven. Herstel of verwijder het genoemde bestand in je map en laad de pagina opnieuw.</p>
+    <main className="center-screen" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}><div className="card" style={{ maxWidth: 560 }}>
+      <h1>Je map kon niet worden gelezen</h1>
+      <Banner soort="fout">{err}</Banner><p>Er is niets overschreven. Herstel of verwijder het genoemde bestand in je map en laad de pagina opnieuw.</p>
     </div></main>
   )
-  if (!value) return <main className="center-screen"><p className="eyebrow">Laden…</p></main>
+  if (!value) return <div className="page"><div className="skeleton" style={{ height: 40, width: 240, marginBottom: 24 }} /><div className="grid-cards"><div className="skeleton" style={{ height: 180 }} /><div className="skeleton" style={{ height: 180 }} /><div className="skeleton" style={{ height: 180 }} /></div></div>
   return <C.Provider value={value}>{children}</C.Provider>
 }

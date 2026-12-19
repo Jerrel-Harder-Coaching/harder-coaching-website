@@ -38,21 +38,9 @@ npm run build
 
 Dit levert `routinebuilder/dist/`. Die map is volledig statisch en werkt zowel op een root als onder een subpad (`base: './'`, geen client-side router). Zet de inhoud van `dist/` op de website onder het pad `/routinebuilder/`.
 
-De huidige website wordt via GitHub Pages gepubliceerd vanuit de hoofdmap van deze repo (`.github/workflows/deploy.yml`). Dat bouwt alleen de hoofdsite. Kies een van twee manieren:
+Dit gebeurt automatisch: de workflow `.github/workflows/deploy.yml` test en bouwt de Routine Builder bij elke push naar `main` en zet het resultaat onder `/routinebuilder/` van de hoofdsite. Slagen de tests niet, dan wordt er niet gepubliceerd.
 
-1. **Handmatig:** bouw de app en kopieer `routinebuilder/dist/` naar `dist/routinebuilder/` van de hoofdsite voordat die wordt gepubliceerd.
-2. **Automatisch:** voeg in `deploy.yml` een stap toe na `npm run build` die `routinebuilder` bouwt en het resultaat naar `dist/routinebuilder` kopieert:
-
-   ```yaml
-   - name: Routine Builder bouwen
-     run: |
-       npm ci --prefix routinebuilder
-       npm run build --prefix routinebuilder
-       mkdir -p dist/routinebuilder
-       cp -r routinebuilder/dist/. dist/routinebuilder/
-   ```
-
-De workflow `.github/workflows/routinebuilder.yml` bouwt de app bij elke wijziging in deze map en toont `dist/` als artifact, zonder de hosting te veranderen.
+Handmatig kan ook: bouw de app en kopieer `routinebuilder/dist/` naar `dist/routinebuilder/` van de hoofdsite.
 
 ## Mapstructuur van de gebruiker
 

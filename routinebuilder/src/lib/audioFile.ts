@@ -1,4 +1,5 @@
 import { getCtx } from '../audio/ctx'
+import { detectOnsets } from '../audio/onsets'
 import { computePeaks } from '../audio/peaks'
 import { uid } from './id'
 import type { Song } from '../model/types'
@@ -26,7 +27,7 @@ export async function importSong(storage: Storage, file: File): Promise<{ song: 
   const peaks = await computePeaks(channels)
   const song: Song = {
     id: uid(), naam: file.name.replace(/\.[^.]+$/, ''), bestand, duur: buffer.duration,
-    trim: { start: 0, eind: buffer.duration }, fadeIn: 0, fadeOut: 0, peaks,
+    trim: { start: 0, eind: buffer.duration }, fadeIn: 0, fadeOut: 0, peaks, punten: detectOnsets(channels, buffer.sampleRate),
   }
   return { song, buffer }
 }

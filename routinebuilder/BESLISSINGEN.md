@@ -5,7 +5,7 @@ Keuzes die niet (volledig) in de bouwopdracht stonden, en waarom.
 ## Opzet
 - **Submap `routinebuilder/` als losse Vite-app.** De repo bevat de live Harder Coaching website (root-build, GitHub Pages, CNAME). Een tweede app in de root zou die overschrijven. De app heeft daarom een eigen `package.json`; de bestaande site is niet aangeraakt.
 - **`BOUWOPDRACHT.md` en `referentie/` ontbraken in de repo** toen de bouw startte. De huisstijl is daarom gebouwd vanuit de beschrijving in de opdracht (kleuren, Oswald/Manrope, kaarten, knoppen, header). De seed-poses komen uit de lijst in de opdracht. Vergelijk de look en feel nog met Kaizen als de referentie beschikbaar is.
-- **Hosting:** geen aanpassing van de bestaande `deploy.yml`. Wel een aparte workflow die alleen bouwt en `dist/` als artifact aanbiedt. De README beschrijft hoe je `dist/` onder `/routinebuilder/` publiceert.
+- **Hosting:** `deploy.yml` bouwt en test de Routine Builder mee en zet hem onder `/routinebuilder/`.
 - **Testmodus `?memory=1`** gebruikt de in-memory `Storage`, zodat de Playwright-rooktest zonder mappenkiezer kan draaien.
 
 ## Data
@@ -43,3 +43,13 @@ Keuzes die niet (volledig) in de bouwopdracht stonden, en waarom.
 ## Tests
 - Vitest draait met `pool: 'forks'` omdat Vitest anders niet netjes afsluit onder Windows/Node 24.
 - De Playwright-rooktest gebruikt Microsoft Edge (`channel: 'msedge'`).
+
+## Redesign (Material Design 3 op de Harder Coaching huisstijl)
+- **Vast gebleven:** alle merkkleuren (`#780000`, `#5a0000`, `#ff8a8a`, `#4a6d3f`, `#f0a92c`, `#111`, `#1c1c1c`, `#f2f2f2`, `#f8e9dc`), Oswald Bold en Manrope 300/800 met dezelfde gebruikswijze (koppen en cijfers in Oswald, eyebrows in Manrope 800 met 2,5 px letterspatiëring, het rode streepje onder de paginatitel), en het logo (het bestaande Harder Coaching-logo uit `public/images/` is als asset meegenomen; een `Logo.png` in de gekozen map blijft voorrang houden).
+- **Tokens** staan bovenaan `src/styles.css`: kleurrollen (`--primary`, `--primary-container` = warm accent, `--surface`, `--outline`, `--inverse`, ...), spacing (4 px-raster), vormen (6/10/16/24 px), elevation (3 niveaus), componenthoogtes (40 px, 48 px op touch) en beweging (0,15 en 0,25 s). De extra neutrale tinten (`#f7f7f7`, `#ebebeb`, `#cfcfcf`, `#e4e4e4`) zijn afgeleid van het lichtgrijs en wit voor randen en verdiepte vlakken.
+- **Material 3 toegepast zoals gekend uit de richtlijnen (niet live geraadpleegd):** navigation rail op desktop en navigation bar onderaan op mobiel, filled/tonal/outlined/text-knoppen met state layers (8% hover, 14% pressed), segmented buttons voor tempo, filter chips, switches, dialogs met scrim, snackbars. Eigen interpretatie: strakke vormen (knoppen 10 px in plaats van pillen), tonal knoppen in het warme accent, donkere rail in plaats van een gekleurde surface.
+- **Iconen:** één eigen set van 40 lijn-iconen in `src/ui/Icon.tsx` (24 px, 2 px lijn, ronde uiteinden). Geen icon-dependency. Dit wijkt bewust af van de oorspronkelijke opdracht ("geen iconen"); de redesign-opdracht vraagt om een consistente icon library.
+- **UX:** `alert`, `confirm` en `prompt` zijn vervangen door dialogs en snackbars (`src/ui/Ui.tsx`) met focus-trap en Esc. Routinekaarten tonen duur, voortgang tegenover de maximale duur en een directe Oefenen-knop. Het Poses-scherm scheidt poses en transities. De editor heeft een transportbalk met tempo als segmented control, een statistiekkaart met voortgangsbalk, en een inspector die verschijnt bij een geselecteerd blok. Het uitvoerscherm heeft touch-knoppen (±5 s, vorig/volgend blok, loop A/B) naast de sneltoetsen. Lege schermen hebben een uitleg en een vervolgstap.
+- **Responsive:** onder 840 px verdwijnt de rail voor een topbalk en onderbalk. De editor stapelt het poses-paneel onder de tijdlijn. Een Playwright-test controleert dat er op mobiel, tablet en desktop geen horizontale overflow is.
+- **Toegankelijkheid:** alle tekst/achtergrond-combinaties zijn gecontroleerd op minimaal 4,5:1 (laagste: placeholdertekst 4,6:1), zichtbare focusring (rood, lichtrood op donker), `prefers-reduced-motion` wordt gerespecteerd.
+- **Niet gedaan:** de app is op een telefoon nog niet bruikbaar (de opslag via een lokale map werkt daar niet); het responsive ontwerp is daar wel op voorbereid. Zie `PLAN-DRIVE-EN-MOBIEL.md`.

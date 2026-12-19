@@ -5,10 +5,11 @@ export const MIN_DUUR = 0.25
 const byStart = (a: Item, b: Item) => a.start - b.start
 export const einde = (i: Pick<Item, 'start' | 'duur'>) => i.start + i.duur
 
-export type SnapMode = number | 'beat'
+export type SnapMode = number | 'beat' | 'punten'
 
 /** Dichtstbijzijnde rasterpunt. 'beat' gebruikt BPM en de tijd van de eerste tel. */
 export function snapGrid(t: number, mode: SnapMode, bpm?: number, offset = 0): number {
+  if (mode === 'punten') return t // geen raster: alleen de muziekpunten (zie snapTime)
   if (mode === 'beat') {
     if (!bpm || bpm <= 0) return t
     const b = 60 / bpm
@@ -18,8 +19,9 @@ export function snapGrid(t: number, mode: SnapMode, bpm?: number, offset = 0): n
 }
 
 /** Snapt aan het raster en, binnen `drempel` seconden, aan de randen van andere blokken (die winnen). */
-export function snapTime(t: number, mode: SnapMode, bpm: number | undefined, offset: number | undefined, randen: number[], drempel: number): number {
+export function snapTime(t: number, mode: SnapMode, bpm: number | undefined, offset: number | undefined, randen: number[], drempel: number, punten: number[] = []): number {
   let best = snapGrid(t, mode, bpm, offset ?? 0)
+  if (mode === 'punten' && punten.length) best = punten.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a))
   let d = Infinity
   for (const r of randen) if (Math.abs(r - t) < d) { d = Math.abs(r - t); if (d <= drempel) best = r }
   return best

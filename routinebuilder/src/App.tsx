@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import merk from './assets/merk-berg.png'
 import { Gate } from './Gate'
+import { Icon, type IconName } from './ui/Icon'
 import { AppProvider, useApp } from './store'
 import { Instellingen } from './screens/Instellingen'
 import { Liedjes } from './screens/Liedjes'
@@ -18,7 +20,7 @@ export type View =
   | { full: 'terugkijken'; runId: string }
 export type Nav = (v: View) => void
 
-const TABS: [Tab, string][] = [['routines', 'Routines'], ['poses', 'Poses'], ['liedjes', 'Liedjes'], ['oefenlog', 'Oefenlog'], ['instellingen', 'Instellingen']]
+const TABS: [Tab, string, IconName][] = [['routines', 'Routines', 'routines'], ['poses', 'Poses', 'poses'], ['liedjes', 'Liedjes', 'music'], ['oefenlog', 'Oefenlog', 'log'], ['instellingen', 'Instellingen', 'settings']]
 
 function useLogo() {
   const { storage } = useApp()
@@ -31,8 +33,14 @@ function useLogo() {
   return url
 }
 
-function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
+function Status() {
   const { status, statusMsg } = useApp()
+  if (status === 'idle') return null
+  const m = { saving: ['Opslaan', 'cloud'], saved: ['Opgeslagen', 'check'], error: ['Opslaan mislukt', 'alert'] }[status] as [string, IconName]
+  return <span className={`status-chip ${status}`} role="status" title={statusMsg}><Icon naam={m[1]} size={18} />{m[0]}</span>
+}
+
+function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
   const [view, setView] = useState<View>({ tab: 'routines' })
   const logo = useLogo()
 
@@ -42,26 +50,30 @@ function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
       : <Terugkijken runId={view.runId} nav={setView} />
   }
   const tab = view.tab
-  const label = { idle: '', saving: 'Opslaan…', saved: 'Opgeslagen', error: 'Opslaan mislukt' }[status]
+  const items = TABS.map(([k, n, ic]) => (
+    <button key={k} className="nav-item" aria-current={tab === k ? 'page' : undefined} onClick={() => setView({ tab: k })}>
+      <span className="pill"><Icon naam={ic} size={22} /></span><span>{n}</span>
+    </button>
+  ))
   return (
-    <>
-      <header className="top">
-        <div className="brand">{logo ? <img src={logo} alt="" /> : null}<span>Routine Builder</span></div>
-        <nav aria-label="Hoofdmenu">
-          {TABS.map(([k, n]) => (
-            <button key={k} className={tab === k ? 'actief' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setView({ tab: k })}>{n}</button>
-          ))}
-        </nav>
-        <span className={`status ${status}`} role="status" title={statusMsg}>{label}{status === 'error' && statusMsg ? ` (${statusMsg})` : ''}</span>
-      </header>
-      <main className="page">
-        {tab === 'routines' && ('editor' in view ? <Editor routineId={view.editor} nav={setView} /> : <Routines nav={setView} />)}
-        {tab === 'poses' && <Poses />}
-        {tab === 'liedjes' && <Liedjes nav={setView} />}
-        {tab === 'oefenlog' && <Oefenlog nav={setView} />}
-        {tab === 'instellingen' && <Instellingen nieuweMap={nieuweMap} />}
-      </main>
-    </>
+    <div className="app">
+      <aside className="rail" aria-label="Navigatie">
+        <div className="rail-brand"><img src={logo || merk} alt="Harder Coaching" /></div>
+        <nav className="rail-nav" aria-label="Hoofdmenu">{items}</nav>
+        <div className="rail-foot"><Status /></div>
+      </aside>
+      <div className="content">
+        <div className="topbar"><img src={logo || merk} alt="Harder Coaching" /><span className="t">Routine Builder</span><Status /></div>
+        <main className="page">
+          {tab === 'routines' && ('editor' in view ? <Editor routineId={view.editor} nav={setView} /> : <Routines nav={setView} />)}
+          {tab === 'poses' && <Poses />}
+          {tab === 'liedjes' && <Liedjes nav={setView} />}
+          {tab === 'oefenlog' && <Oefenlog nav={setView} />}
+          {tab === 'instellingen' && <Instellingen nieuweMap={nieuweMap} />}
+        </main>
+      </div>
+      <nav className="bottomnav" aria-label="Hoofdmenu (mobiel)">{items}</nav>
+    </div>
   )
 }
 

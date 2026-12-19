@@ -5,6 +5,10 @@ import { fmt } from '../lib/format'
 import { actieveVersie } from '../lib/routines'
 import { poseLabel } from '../model/poseLabel'
 import { useApp } from '../store'
+import { Icon } from '../ui/Icon'
+import { EmptyState, PageHead } from '../ui/Ui'
+
+const KLEUR = { zit: 'ok', bijna: 'mid', 'nog-niet': 'slecht' } as const
 
 export function Oefenlog({ nav }: { nav: Nav }) {
   const { data } = useApp()
@@ -12,41 +16,43 @@ export function Oefenlog({ nav }: { nav: Nav }) {
   const routine = data.routines.find((r) => r.id === rid) ?? data.routines[0]
   const [vid, setVid] = useState('')
   if (!routine) return (
-    <div><p className="eyebrow">Terugkijken</p><h1>Oefenlog</h1><div className="bar" /><div className="card empty">Nog geen routines. Maak een routine en oefen hem, dan verschijnen je runs hier.</div></div>
+    <div><PageHead titel="Oefenlog" />
+      <div className="card"><EmptyState icoon="log" titel="Nog niets te loggen" actie={<button className="btn" onClick={() => nav({ tab: 'routines' })}>Naar routines</button>}>Maak een routine en oefen hem. Je runs verschijnen hier.</EmptyState></div></div>
   )
   const versie = routine.versies.find((v) => v.id === vid) ?? actieveVersie(routine)
   const runs = data.runs.filter((r) => r.routineId === routine.id).sort((a, b) => b.datum.localeCompare(a.datum))
-  const zwak = zwakkeBlokken(runs, versie.id)
   const runsVersie = runs.filter((r) => r.versieId === versie.id).length
-  const itemNaam = (id: string) => { const i = versie.items.find((x) => x.id === id); return i ? `${poseLabel(data.poses.find((p) => p.id === i.poseId))} (${fmt(i.start)})` : null }
+  const zwak = zwakkeBlokken(runs, versie.id).map((z) => { const i = versie.items.find((x) => x.id === z.itemId); return i ? { ...z, naam: poseLabel(data.poses.find((p) => p.id === i.poseId)), tijd: fmt(i.start) } : null }).filter((x): x is NonNullable<typeof x> => !!x)
 
   return (
     <div>
-      <p className="eyebrow">Terugkijken</p><h1>Oefenlog</h1><div className="bar" />
-      <div className="row" style={{ marginBottom: 20 }}>
-        <label className="lbl" htmlFor="olr">Routine</label>
-        <select id="olr" value={routine.id} onChange={(e) => { setRid(e.target.value); setVid('') }}>{data.routines.map((r) => <option key={r.id} value={r.id}>{r.naam}</option>)}</select>
-        <label className="lbl" htmlFor="olv">Versie</label>
-        <select id="olv" value={versie.id} onChange={(e) => setVid(e.target.value)}>{routine.versies.map((v) => <option key={v.id} value={v.id}>{v.naam}</option>)}</select>
+      <PageHead titel="Oefenlog" info={{ titel: 'Oefenlog', children: <>
+        <p>Elke keer dat je een routine oefent, wordt een run bewaard.</p>
+        <ul><li>Na afloop geef je aan hoe het ging en welke blokken nog niet zitten.</li><li>Het kader <strong>Wat zit nog niet</strong> telt welke blokken je het vaakst als lastig markeerde. Daar oefen je het eerst op.</li><li>Heb je tijdens het oefenen opgenomen, dan kun je de opname hier terugkijken, synchroon met de tijdlijn.</li></ul></> }}>
+        <select aria-label="Routine" id="olr" className="compact" value={routine.id} onChange={(e) => { setRid(e.target.value); setVid('') }}>{data.routines.map((r) => <option key={r.id} value={r.id}>{r.naam}</option>)}</select>
+        <select aria-label="Versie" id="olv" className="compact" value={versie.id} onChange={(e) => setVid(e.target.value)}>{routine.versies.map((v) => <option key={v.id} value={v.id}>{v.naam}</option>)}</select>
+      </PageHead>
+      <div className="editor-layout ol">
+        <section className="card">
+          <div className="card-head"><h2>Runs</h2></div>
+          {runs.length === 0 ? <EmptyState icoon="play" titel="Nog geen runs">Klik in de editor op Oefenen om je eerste run te loggen.</EmptyState> : (
+            <div className="table-wrap"><table className="t"><thead><tr><th>Datum</th><th>Versie</th><th>Beoordeling</th><th>Notitie</th><th /></tr></thead><tbody>
+              {runs.map((r) => (
+                <tr key={r.id}><td>{new Date(r.datum).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                  <td>{routine.versies.find((v) => v.id === r.versieId)?.naam ?? '—'}</td><td><span className={`badge ${KLEUR[r.beoordeling]}`}>{BEOORDELING[r.beoordeling]}</span></td><td>{r.notitie}</td>
+                  <td>{r.opname && <button className="btn tonal sm icon-l" onClick={() => nav({ full: 'terugkijken', runId: r.id })}><Icon naam="eye" size={16} />Terugkijken</button>}</td></tr>
+              ))}</tbody></table></div>)}
+        </section>
+        <section className="card">
+          <div className="card-head"><h2>Wat zit nog niet</h2></div>
+          {zwak.length === 0 ? <p className="muted">Nog geen blokken als zwak gemarkeerd in deze versie.</p> : zwak.map((z) => (
+            <div key={z.itemId} className="bar-rij" style={{ gridTemplateColumns: 'minmax(90px, 1.2fr) 1.4fr auto' }}>
+              <span><strong>{z.naam}</strong><span className="muted small" style={{ display: 'block' }}>{z.tijd}</span></span>
+              <div className="progress over" role="img" aria-label={`${z.aantal} van ${runsVersie}`}><div style={{ width: `${(z.aantal / Math.max(1, runsVersie)) * 100}%` }} /></div>
+              <span className="small muted">{z.aantal}/{runsVersie}</span>
+            </div>))}
+        </section>
       </div>
-      <section className="card" style={{ marginBottom: 20 }}>
-        <h3>Wat zit nog niet</h3><div className="bar" />
-        {zwak.filter((z) => itemNaam(z.itemId)).length === 0 ? <p className="muted">Nog geen blokken als zwak gemarkeerd in deze versie.</p> : (
-          <table className="t"><thead><tr><th>Blok</th><th>Gemarkeerd</th></tr></thead><tbody>
-            {zwak.filter((z) => itemNaam(z.itemId)).map((z) => <tr key={z.itemId}><td>{itemNaam(z.itemId)}</td><td><strong>{z.aantal}</strong> van {runsVersie} {runsVersie === 1 ? 'run' : 'runs'}</td></tr>)}
-          </tbody></table>)}
-      </section>
-      <section className="card">
-        <h3>Runs</h3><div className="bar" />
-        {runs.length === 0 ? <p className="muted">Nog geen runs voor deze routine. Klik in de editor op Oefenen.</p> : (
-          <table className="t"><thead><tr><th>Datum</th><th>Versie</th><th>Beoordeling</th><th>Notitie</th><th /></tr></thead><tbody>
-            {runs.map((r) => (
-              <tr key={r.id}><td>{new Date(r.datum).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                <td>{routine.versies.find((v) => v.id === r.versieId)?.naam ?? '—'}</td><td>{BEOORDELING[r.beoordeling]}</td><td>{r.notitie}</td>
-                <td>{r.opname && <button className="btn klein" onClick={() => nav({ full: 'terugkijken', runId: r.id })}>Terugkijken</button>}</td></tr>
-            ))}
-          </tbody></table>)}
-      </section>
     </div>
   )
 }

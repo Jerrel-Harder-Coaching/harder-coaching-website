@@ -14,7 +14,11 @@ export interface Song {
   fadeIn: number
   fadeOut: number
   peaks?: number[] // genormaliseerde pieken (0..1), 1000 stuks
+  punten?: Muziekpunt[] // automatisch gevonden momenten (harde klanken), tijd in het volledige liedje
+  puntenGevoeligheid?: number // 0..100, standaard 60
 }
+
+export interface Muziekpunt { t: number; s: number /* sterkte 0..1 */ }
 
 export interface Pose {
   id: string
@@ -73,7 +77,7 @@ export interface Config {
   liedVolume: number
   startAftelling: number
   loopPauze: number
-  snap: number | 'beat'
+  snap: number | 'beat' | 'punten'
   tempo: number
 }
 

@@ -12,6 +12,8 @@ import { actiefItem, einde } from '../lib/timeline'
 import { useSongPlayer } from '../lib/useSongPlayer'
 import { poseLabel } from '../model/poseLabel'
 import { useApp } from '../store'
+import { Icon } from '../ui/Icon'
+import { InfoKnop, Range, Switch } from '../ui/Ui'
 
 const TEMPOS = [0.5, 0.6, 0.75, 0.9, 1]
 
@@ -74,6 +76,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
       const m = motor.current
       if (!m || klaar) return
       const tg = e.target as HTMLElement
+      if (tg.closest('[role=dialog]')) return
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tg.tagName) && e.key !== 'Escape') return
       const k = e.key
       if (k === 'Escape') { if (document.fullscreenElement) return; m.stop(); return }
@@ -98,6 +101,12 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
     return () => window.removeEventListener('keydown', h)
   }) // elke render: leest actuele geluid
 
+  const spring = (dir: 1 | -1) => {
+    const mm = motor.current; if (!mm) return
+    const sorted = [...itemsRef.current].sort((x, y) => x.start - y.start), t0 = mm.tijd
+    const doel = dir > 0 ? sorted.find((i) => i.start > t0 + 0.05) : [...sorted].reverse().find((i) => i.start < t0 - 1) ?? sorted[0]
+    if (doel) mm.seek(doel.start)
+  }
   const m = motor.current
   const t = m?.tijd ?? 0
   const fase: Fase = m?.fase ?? 'aftellen'
@@ -117,36 +126,37 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   return (
     <div className="uitvoer dark">
       <div className="u-top">
-        <span className="eyebrow" style={{ color: 'var(--lichtrood)' }}>{routine.naam} · {versie.naam}</span>
+        <span className="eyebrow">{routine.naam} · {versie.naam}</span>
         <span className="spacer" />
-        <span className="u-info">Tempo {Math.round((m?.tempo ?? tempo) * 100)}%</span>
-        {m?.loop && <span className="u-info" style={{ color: 'var(--geel)' }}>Loop {m.loop.aan ? 'aan' : 'uit'} {fmt(m.loop.a)}–{fmt(m.loop.b)}</span>}
-        <button className="btn sec klein" onClick={() => m?.stop()}>Stoppen (Esc)</button>
+        <InfoKnop donker titel="Oefenen"><p>Het liedje start na de aftelling. Je ziet welke pose nu is en welke straks komt, met de bijbehorende cues. Een korte toon geeft het moment aan waarop een pose of transitie begint.</p>
+          <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> pauze of verder</li><li><kbd>←</kbd> <kbd>→</kbd> 5 s terug of vooruit (met <kbd>Shift</kbd> naar het vorige of volgende blok)</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van een loop, <kbd>L</kbd> zet de loop aan of uit</li><li><kbd>[</kbd> en <kbd>]</kbd> maken het tempo langzamer of sneller</li><li><kbd>M</kbd> zet de geluidjes aan of uit</li><li><kbd>Esc</kbd> stopt</li></ul>
+          <p>Aan het eind kun je beoordelen hoe het ging. Dat komt in je oefenlog.</p></InfoKnop>
+        <button className="btn outlined on-dark sm icon-l" onClick={() => m?.stop()}><Icon naam="stop" size={14} />Stoppen (Esc)</button>
       </div>
-      {(fout || recFout) && <div className="melding fout" role="alert">{fout || recFout}</div>}
+      {(fout || recFout) && <div className="banner fout" role="alert" style={{ color: '#111' }}><Icon naam="alert" size={20} /><div>{fout || recFout}</div></div>}
       <video ref={preview} className="u-preview" muted autoPlay playsInline style={{ display: opnemen ? 'block' : 'none' }} />
 
       {(fase === 'aftellen' || fase === 'pauze') && (
         <div className="u-overlay" role="status" aria-live="polite">
-          <div className="eyebrow" style={{ color: 'var(--lichtrood)', fontSize: 20 }}>{fase === 'aftellen' ? 'Start over' : 'Loop herstart over'}</div>
+          <div className="eyebrow">{fase === 'aftellen' ? 'Start over' : 'Loop herstart over'}</div>
           <div className="u-groot">{Math.ceil(m?.rest ?? 0)}</div>
         </div>
       )}
 
       <div className="u-midden">
         <div className="u-nu">
-          <div className="eyebrow" style={{ color: 'var(--lichtrood)' }}>{nu ? (nuPose?.type === 'transitie' ? 'Transitie' : 'Nu') : 'Wacht'}</div>
+          <div className="eyebrow" style={{ color: 'var(--accent-on-dark)' }}>{nu ? (nuPose?.type === 'transitie' ? 'Transitie' : 'Nu') : 'Wacht'}</div>
           <div className="u-pose">{nu ? poseLabel(nuPose) : vlg.item ? '—' : 'Klaar'}</div>
           {nuUrl && <img src={nuUrl} alt="" className="u-gif" />}
           {notitie && <div className="u-notitie">{notitie}</div>}
           <div className="u-count" aria-label="Tijd tot de volgende wissel">{isFinite(tot) ? tot.toFixed(1) : ''}<span>{isFinite(tot) ? ' s' : ''}</span></div>
         </div>
         <div className="u-volgende">
-          <div className="eyebrow" style={{ color: '#bbb' }}>Straks</div>
+          <div className="eyebrow">Straks</div>
           {vlg.item ? (<>
             {fotoUrl && <img src={fotoUrl} alt="" className="u-foto" />}
             <div className="u-vlgnaam">{poseLabel(vlgPose)}</div>
-            <div className="muted" style={{ color: '#bbb' }}>over {vlg.in.toFixed(1)} s</div>
+            <div style={{ color: 'var(--on-inverse-var)' }}>over {vlg.in.toFixed(1)} s</div>
           </>) : <div className="u-vlgnaam">Einde routine</div>}
         </div>
       </div>
@@ -164,15 +174,30 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
       <div className="u-tijd">{fmt(t, true)} / {fmt(dur)}{fase === 'stil' ? ' · gepauzeerd' : ''}</div>
 
       <div className="u-bediening">
-        <button className="btn" onClick={() => m?.togglePauze()}>{fase === 'stil' ? 'Doorgaan' : 'Pauze'}</button>
-        <button className="btn sec" onClick={() => zetTempo((m?.tempo ?? 1) - 0.1)} aria-label="Tempo lager">Tempo −</button>
-        <button className="btn sec" onClick={() => zetTempo((m?.tempo ?? 1) + 0.1)} aria-label="Tempo hoger">Tempo +</button>
-        <label><input type="checkbox" checked={geluid.transitie} onChange={(e) => bewaarGeluid({ ...geluid, transitie: e.target.checked })} /> Toon transitie</label>
-        <label><input type="checkbox" checked={geluid.pose} onChange={(e) => bewaarGeluid({ ...geluid, pose: e.target.checked })} /> Toon pose</label>
-        <label><input type="checkbox" checked={opnemen} onChange={(e) => void schakelOpname(e.target.checked)} /> Neem mezelf op</label>
-        {!opnemen && <label><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> met microfoon</label>}
-        <label>Volume <input type="range" min={0} max={1} step={0.05} value={geluid.volume} onChange={(e) => bewaarGeluid({ ...geluid, volume: +e.target.value })} /></label>
-        <span className="small" style={{ color: '#999' }}>Spatie pauze · ←/→ 5 s (shift: blok) · A/B/L loop · [ ] tempo · M geluid · Esc stop</span>
+        <div className="grp">
+          <button className="ibtn tonal on-dark hit" aria-label="5 seconden terug" title="5 s terug (←)" onClick={() => m?.seek((m?.tijd ?? 0) - 5)}><Icon naam="rew" size={22} /></button>
+          <button className="ibtn tonal on-dark hit" aria-label="Vorig blok" title="Vorig blok (shift+←)" onClick={() => spring(-1)}><Icon naam="prev" size={22} /></button>
+          <button className="btn lg icon-l on-dark" onClick={() => m?.togglePauze()}><Icon naam={fase === 'stil' ? 'play' : 'pause'} size={22} />{fase === 'stil' ? 'Doorgaan' : 'Pauze'}</button>
+          <button className="ibtn tonal on-dark hit" aria-label="Volgend blok" title="Volgend blok (shift+→)" onClick={() => spring(1)}><Icon naam="nextblock" size={22} /></button>
+          <button className="ibtn tonal on-dark hit" aria-label="5 seconden vooruit" title="5 s vooruit (→)" onClick={() => m?.seek((m?.tijd ?? 0) + 5)}><Icon naam="fwd" size={22} /></button>
+        </div>
+        <div className="grp">
+          <button className="btn tonal on-dark sm icon-l" aria-label="Loopbegin op huidige tijd (A)" onClick={() => { if (m) m.loop = { a: m.tijd, b: m.loop && m.loop.b > m.tijd ? m.loop.b : m.dur, aan: true } }}><Icon naam="loop" size={16} />A</button>
+          <button className="btn tonal on-dark sm icon-l" aria-label="Loopeinde op huidige tijd (B)" onClick={() => { if (m) m.loop = { a: m.loop && m.loop.a < m.tijd ? m.loop.a : 0, b: m.tijd, aan: true } }}><Icon naam="loop" size={16} />B</button>
+          <button className={`btn sm ${m?.loop?.aan ? '' : 'outlined on-dark'}`} disabled={!m?.loop} aria-pressed={!!m?.loop?.aan} onClick={() => { if (m?.loop) m.loop = { ...m.loop, aan: !m.loop.aan } }}>Loop {m?.loop?.aan ? 'aan' : 'uit'}</button>
+        </div>
+        <div className="grp">
+          <div className="seg on-dark" role="group" aria-label="Tempo">{TEMPOS.map((t) => <button key={t} aria-pressed={Math.abs((m?.tempo ?? tempo) - t) < 0.01} onClick={() => zetTempo(t)}>{Math.round(t * 100)}%</button>)}</div>
+        </div>
+        <div className="grp dark">
+          <Switch checked={geluid.transitie} onChange={(v) => bewaarGeluid({ ...geluid, transitie: v })}>Toon transitie</Switch>
+          <Switch checked={geluid.pose} onChange={(v) => bewaarGeluid({ ...geluid, pose: v })}>Toon pose</Switch>
+          <Icon naam="volume" size={20} /><div style={{ width: 110 }} className="dark"><Range min={0} max={1} step={0.05} value={geluid.volume} label="Volume geluidjes" onChange={(v) => bewaarGeluid({ ...geluid, volume: v })} /></div>
+        </div>
+        <div className="grp dark">
+          <Switch checked={opnemen} onChange={(v) => void schakelOpname(v)}><Icon naam="video" size={18} /> Neem mezelf op</Switch>
+          {!opnemen && <Switch checked={mic} onChange={setMic}><Icon naam="mic" size={18} /> Met microfoon</Switch>}
+        </div>
       </div>
       {klaar && <RunLog routineId={routineId} versieId={versie.id} opname={opname} onSluit={sluit} />}
     </div>

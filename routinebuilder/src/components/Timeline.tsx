@@ -16,6 +16,7 @@ interface Props {
   snap: SnapMode
   selected?: string
   maxEinde?: number
+  punten?: number[] // muziekpunten, seconden vanaf het getrimde begin
   loop: Loop | null
   getTime: () => number
   playing: () => boolean
@@ -27,7 +28,8 @@ interface Props {
   readOnly?: boolean
 }
 
-const HOOGTE_RULER = 28, HOOGTE_GOLF = 110
+const HOOGTE_RULER = 28, HOOGTE_GOLF = 96, HOOGTE_BAAN = 78 // golf en blokken staan onder elkaar, zodat de muziek zichtbaar blijft
+const TOTAAL = HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN
 
 export function Timeline(p: Props) {
   const scroll = useRef<HTMLDivElement>(null)
@@ -82,7 +84,7 @@ export function Timeline(p: Props) {
     return Math.max(0, Math.min(p.dur, (clientX - r.left) / p.pps))
   }
   const drempel = () => 8 / pr.current.pps
-  const snapT = (t: number, skip?: string) => { const q = pr.current; return snapTime(t, q.snap, q.song.bpm, q.song.beatOffset, randen(q.items, skip), drempel()) }
+  const snapT = (t: number, skip?: string) => { const q = pr.current; return snapTime(t, q.snap, q.song.bpm, q.song.beatOffset, randen(q.items, skip), drempel(), q.punten) }
 
   const sleep = (e: React.PointerEvent, fn: (ev: PointerEvent) => void, klaar?: () => void) => {
     e.preventDefault(); e.stopPropagation()
@@ -136,11 +138,13 @@ export function Timeline(p: Props) {
 
   return (
     <div className="tl-scroll" ref={scroll}>
-      <div className="tl-inner" ref={inner} style={{ width: breedte, height: HOOGTE_RULER + HOOGTE_GOLF }}
+      <div className="tl-inner" ref={inner} style={{ width: breedte, height: TOTAAL }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
         onPointerDown={() => p.onSelect(undefined)}>
-        <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} aria-hidden />
+        <div className="tl-baan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} aria-hidden />
+        <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} onPointerDown={(e) => { e.stopPropagation(); p.onSelect(undefined); p.onSeek(tijdVan(e.clientX)) }} data-testid="golf" />
+        {p.punten?.map((t) => <div key={t} className="tl-punt" style={{ left: t * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF }} />)}
         <div className="tl-ruler" style={{ height: HOOGTE_RULER }} onPointerDown={rulerDown} data-testid="ruler">
           {ticks.map((t) => <span key={t} className="tl-tick" style={{ left: t * p.pps }}>{fmt(t)}</span>)}
           {p.loop && <>
@@ -148,11 +152,11 @@ export function Timeline(p: Props) {
             <div className={`tl-loophandle ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.b * p.pps }} onPointerDown={(e) => loopHandle(e, 'b')}>B</div>
           </>}
         </div>
-        {p.loop && <div className={`tl-loop ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.a * p.pps, width: (p.loop.b - p.loop.a) * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF }} />}
+        {p.loop && <div className={`tl-loop ${p.loop.aan ? 'aan' : ''}`} style={{ left: p.loop.a * p.pps, width: (p.loop.b - p.loop.a) * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF + HOOGTE_BAAN }} />}
         {p.maxEinde !== undefined && p.maxEinde < p.dur && (
-          <div className="tl-max" style={{ left: p.maxEinde * p.pps, width: (p.dur - p.maxEinde) * p.pps, top: 0, height: HOOGTE_RULER + HOOGTE_GOLF }} title="Voorbij de maximale duur" />
+          <div className="tl-max" style={{ left: p.maxEinde * p.pps, width: (p.dur - p.maxEinde) * p.pps, top: 0, height: TOTAAL }} title="Voorbij de maximale duur" />
         )}
-        <div className="tl-blokken" style={{ top: HOOGTE_RULER + 22 }}>
+        <div className="tl-blokken" style={{ top: HOOGTE_RULER + HOOGTE_GOLF + 6 }}>
           {p.items.map((it) => {
             const pose = p.poses.find((x) => x.id === it.poseId)
             const over = p.maxEinde !== undefined && einde(it) > p.maxEinde + 1e-6
