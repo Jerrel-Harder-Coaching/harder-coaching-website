@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Nav } from '../App'
 import { PdfKnop } from '../components/PdfKnop'
 import { PoseFilters } from '../components/PoseFilters'
+import { Storyboard } from '../components/Storyboard'
 import { Timeline, type Loop } from '../components/Timeline'
 import { zichtbareIndices } from '../audio/onsets'
 import { trimDuur } from '../audio/trim'
@@ -68,6 +69,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
     player.volume = data.config.liedVolume
     player.time = Math.min(stand.current, player.dur)
     player.onTick = (t) => {
+      if (stilRef.current) return // zonder muziek bepaalt het storyboard de positie
       stand.current = t
       const l = loopRef.current
       if (l?.aan && player.playing && t >= l.b) player.time = l.a
@@ -107,7 +109,10 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
 
 
   const seek = useCallback((t: number) => { stand.current = t; if (player) player.time = t }, [player])
+  const [stil, setStil] = useState(false) // oefenen zonder muziek
+  const stilRef = useRef(false); stilRef.current = stil
   const toggle = useCallback(async () => {
+    if (stilRef.current) { setStil(false); return }
     if (!player) return
     if (player.playing) { player.pause(); setSpelend(false); return }
     const l = loopRef.current
@@ -117,6 +122,8 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
   }, [player])
 
   // Klikken op de tijdlijn: spring daarheen. De muziek speelt alleen door als hij al liep; anders blijft hij op die plek staan.
+  const zetStil = useCallback((aan: boolean) => { if (aan) { player?.pause(); setSpelend(false) } setStil(aan) }, [player])
+  const tijdZonderMuziek = useCallback((t: number) => { stand.current = t }, [])
   const seekEnSpeel = useCallback((t: number) => seek(t), [seek])
   const naarBegin = useCallback(() => { seek(0); setNaarStart((n) => n + 1) }, [seek])
 
@@ -255,7 +262,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
           <div className="transport" role="toolbar" aria-label="Afspelen">
             <button className="ibtn tonal" aria-label="Naar het begin" title="Naar het begin van het liedje (Home)" onClick={naarBegin} disabled={!player}><Icon naam="prev" size={22} /></button>
             <button className="ibtn filled lg" aria-label={spelend ? 'Pauze' : 'Afspelen'} title="Afspelen of pauzeren (Spatie) · ← → 1 s, shift 5 s · A/B zet loop" onClick={() => void toggle()} disabled={!player} style={{ width: 52, height: 52 }}><Icon naam={spelend ? 'pause' : 'play'} size={26} /></button>
-            <TijdWeergave getTime={() => (player ? player.time : stand.current)} dur={dur} />
+            <TijdWeergave getTime={() => (player && !stilRef.current ? player.time : stand.current)} dur={dur} />
             <span className="spacer" />
             <InfoKnop titel="Tempo, snap, zoom en loop"><h3>Tempo</h3><p>Speelt het liedje langzamer af zodat je rustig kunt oefenen. De toonhoogte blijft gelijk.</p>
               <h3>Snap</h3><p>Bepaalt waar blokken vastklikken als je ze sleept: op een vast raster, op de tel (BPM nodig) of op de muziekpunten die de app in het liedje vond. Blokken klikken altijd ook aan elkaars randen vast.</p>
@@ -278,9 +285,11 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
             </div>
           </div>
           {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} verbergPunten={!toonPunten} onPuntMove={puntNaar} onPuntWis={puntWis} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
-            getTime={() => (player ? player.time : stand.current)} playing={() => !!player?.playing}
+            getTime={() => (player && !stilRef.current ? player.time : stand.current)} playing={() => !!player?.playing || stilRef.current}
             onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}
+
+          <Storyboard items={items} poses={data.poses} selected={sel} tempo={tempo} stil={stil} getTime={() => (player && !stilRef.current ? player.time : stand.current)} onTijd={tijdZonderMuziek} onStil={zetStil} onSelect={setSel} onSeek={seek} />
 
           <section className="card" style={{ marginTop: 16 }}>
             <div className="card-head"><h2>Cue-lijst</h2></div>

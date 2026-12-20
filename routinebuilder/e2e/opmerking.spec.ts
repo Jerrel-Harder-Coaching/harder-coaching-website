@@ -23,3 +23,13 @@ test('C zet een opmerking, zoom blijft bewaard en Naar begin scrolt terug', asyn
   await expect(page.getByTestId('opmerking')).toHaveCount(1)
   await page.getByRole('button', { name: 'Naar het begin' }).click()
 })
+
+test('storyboard toont de blokken en loopt zonder muziek door', async ({ page }) => {
+  await maakRoutine(page)
+  await expect(page.locator('.sb-kaart')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Oefenen zonder muziek' }).click()
+  await expect(page.locator('.sb-kaart.nu')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Volgend blok' }).click()
+  await page.getByRole('button', { name: 'Stop zonder muziek' }).click()
+  await expect(page.getByRole('button', { name: 'Oefenen zonder muziek' })).toBeVisible()
+})

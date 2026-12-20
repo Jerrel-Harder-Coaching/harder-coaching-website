@@ -259,14 +259,14 @@ table.t tr.klik { cursor: pointer; transition: background var(--t-snel); } table
 .tl-loophandle { position: absolute; top: 3px; height: 22px; min-width: 22px; margin-left: -11px; background: #8a8a8a; color: #fff; font: 800 10px/22px var(--font-tekst); text-align: center; cursor: ew-resize; border-radius: 6px; z-index: 4; }
 .tl-loophandle.aan { background: var(--geel); color: #111; }
 .tl-max { position: absolute; background: repeating-linear-gradient(135deg, rgba(176,0,32,.07) 0 8px, rgba(176,0,32,.15) 8px 16px); border-left: 3px solid var(--fout); pointer-events: none; }
-.tl-blokken { position: absolute; left: 0; right: 0; height: 66px; }
+.tl-blokken { position: absolute; left: 0; right: 0; height: 100px; }
 .tl-baan { position: absolute; left: 0; right: 0; background: var(--surface-dim); border-top: 1px solid var(--outline-var); }
 .tl-punt { position: absolute; width: 0; border-left: 1px dashed rgba(240,169,44,.95); pointer-events: none; z-index: 1; }
 .tl-punt::before { content: ''; position: absolute; top: 0; left: -4px; border: 4px solid transparent; border-top-color: var(--geel); }
 .tl-wave { cursor: pointer; }
-.tl-blok { position: absolute; top: 0; height: 66px; background: var(--c, var(--primary)); color: #fff; border-radius: var(--r-sm); border: 2px solid rgba(255,255,255,.55); overflow: hidden; cursor: grab; display: flex; align-items: center; padding: 0 12px; box-shadow: var(--e2); transition: box-shadow var(--t-snel); }
+.tl-blok { position: absolute; top: 0; height: 100px; background: var(--c, var(--primary)); color: #fff; border-radius: var(--r-sm); border: 2px solid rgba(255,255,255,.55); overflow: hidden; cursor: grab; display: flex; align-items: center; padding: 0 12px; box-shadow: var(--e2); transition: box-shadow var(--t-snel); }
 .tl-blok:active { cursor: grabbing; }
-.tl-blok.trans { background: var(--c, #5b5b5b); top: 14px; height: 38px; }
+.tl-blok.trans { background: var(--c, #5b5b5b); }
 .tl-blok.sel { outline: 3px solid var(--geel); outline-offset: 1px; z-index: 2; }
 .tl-blok.nu { box-shadow: 0 0 0 3px var(--geel), 0 0 18px rgba(240,169,44,.8); z-index: 3; }
 .tl-blok.over { background: var(--fout); border-color: #ffb3bd; }
@@ -390,7 +390,7 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .u-opm { color: #f59e0b; font-weight: 700; }
 
 /* Afbeelding van de pose in een blok op de tijdlijn */
-.tl-foto { height: calc(100% - 8px); width: auto; max-width: 56px; aspect-ratio: 1; object-fit: contain; background: rgba(255,255,255,.9); border-radius: 4px; margin-right: 8px; flex: none; pointer-events: none; }
+.tl-foto { height: calc(100% - 8px); width: auto; max-width: 84px; aspect-ratio: 3 / 4; object-fit: contain; background: rgba(255,255,255,.9); border-radius: 4px; margin-right: 8px; flex: none; pointer-events: none; }
 .tl-blok.trans .tl-foto { margin-right: 4px; }
 .lib-item .lib-foto { width: 36px; height: 36px; object-fit: contain; background: var(--surface-hi); border-radius: 4px; flex: none; }
 
@@ -416,3 +416,18 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .tl-puntgreep { position: absolute; top: 3px; left: -8px; width: 14px; height: 14px; background: var(--geel); border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: ew-resize; pointer-events: auto; }
 .tl-puntgreep:hover { filter: brightness(1.1); transform: rotate(45deg) scale(1.15); }
 .tl-geen-punten .tl-punt { display: none; }
+
+/* Storyboard: de afbeeldingen van de routine achter elkaar */
+.sb-strook { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; scroll-behavior: smooth; }
+.sb-item { display: flex; align-items: stretch; gap: 10px; flex: none; }
+.sb-gat { align-self: center; font-size: 11px; font-weight: 700; color: var(--on-surface-var); background: var(--surface-dim); border-radius: 999px; padding: 2px 8px; }
+.sb-kaart { position: relative; display: flex; flex-direction: column; gap: 4px; width: 150px; padding: 8px; border: 1px solid var(--outline-var); border-radius: var(--r-md); background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: inherit; transition: box-shadow var(--t-snel), border-color var(--t-snel); }
+.sb-kaart:hover { border-color: var(--outline); box-shadow: var(--e1); }
+.sb-kaart.sel { border-color: var(--geel); box-shadow: 0 0 0 2px var(--geel); }
+.sb-kaart.nu { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary); }
+.sb-beeld { display: flex; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 3 / 4; background: var(--surface-hi); border-radius: var(--r-sm); overflow: hidden; color: #9a9a9a; }
+.sb-beeld img { min-width: 0; flex: 1 1 0; max-width: 100%; height: 100%; object-fit: contain; }
+.sb-nr { position: absolute; top: 12px; left: 12px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--primary); color: #fff; font: 700 12px var(--font-kop); }
+.sb-naam { font: 700 13px/1.15 var(--font-kop); text-transform: uppercase; letter-spacing: .4px; min-height: 2.3em; overflow: hidden; }
+.sb-tijd { font-size: 12px; color: var(--on-surface-var); }
+.sb-nu { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 12px; margin-bottom: 8px; border-radius: var(--r-sm); background: var(--surface-dim); font-size: 18px; } .sb-nu strong { font: 700 20px var(--font-kop); text-transform: uppercase; }

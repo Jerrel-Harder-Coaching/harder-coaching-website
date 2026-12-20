@@ -42,7 +42,7 @@ interface Props {
   readOnly?: boolean
 }
 
-const HOOGTE_RULER = 28, HOOGTE_GOLF = 96, HOOGTE_BAAN = 78, HOOGTE_OPM = 30 // golf en blokken staan onder elkaar, zodat de muziek zichtbaar blijft
+const HOOGTE_RULER = 28, HOOGTE_GOLF = 96, HOOGTE_BAAN = 112, HOOGTE_OPM = 30 // golf en blokken staan onder elkaar, zodat de muziek zichtbaar blijft
 const TOTAAL = HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN + HOOGTE_OPM
 
 /** Kleine afbeelding in een blok, helemaal zichtbaar (niet bijgesneden). */
@@ -235,8 +235,8 @@ export function Timeline(p: Props) {
                 style={{ left: it.start * p.pps, width: Math.max(4, it.duur * p.pps), ['--c' as string]: pose?.kleur }}
                 onPointerDown={(e) => startMove(e, it)} onFocus={() => p.onSelect(it.id)}>
                 <span className="tl-grip l" onPointerDown={(e) => startResize(e, it, 'start')} />
-                {pose && breedteBlok >= 64 && (pose.type === 'transitie'
-                  ? <>{van?.foto && <BlokFoto foto={van.foto} />}{naar?.foto && breedteBlok >= 130 && <BlokFoto foto={naar.foto} />}{!van?.foto && !naar?.foto && <BlokFoto foto={pose.foto} />}</>
+                {pose && breedteBlok >= 56 && (pose.type === 'transitie'
+                  ? <>{van?.foto && <BlokFoto foto={van.foto} />}{naar?.foto && breedteBlok >= 170 && <BlokFoto foto={naar.foto} />}{!van?.foto && !naar?.foto && <BlokFoto foto={pose.foto} />}</>
                   : <BlokFoto foto={pose.foto} />)}
                 <span className="tl-lbl">{poseLabel(pose, p.poses)}</span>
                 <span className="tl-grip r" onPointerDown={(e) => startResize(e, it, 'eind')} />

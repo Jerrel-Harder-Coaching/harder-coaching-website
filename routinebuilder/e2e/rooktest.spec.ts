@@ -36,7 +36,7 @@ test('liedje, routine, poses, oefenen en oefenlog', async ({ page }) => {
   await expect(page.getByText('totaal')).toBeVisible()
 
   // Uitvoeren en stoppen
-  await page.getByRole('button', { name: 'Oefenen' }).click()
+  await page.getByRole('button', { name: 'Oefenen', exact: true }).click()
   await expect(page.getByText('Start over')).toBeVisible()
   await page.getByRole('button', { name: /Stoppen/ }).click()
   await expect(page.getByRole('dialog', { name: 'Oefenlog' })).toBeVisible()
