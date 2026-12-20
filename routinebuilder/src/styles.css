@@ -409,3 +409,10 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .u-baan .u-blok { top: 0; bottom: 0; line-height: 40px; }
 .u-opmlijn { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed #f59e0b; pointer-events: none; }
 @media (max-width: 800px) { .u-nu { flex-direction: column; align-items: flex-start; } .u-beeld { height: 28vh; max-width: 100%; } }
+
+/* Muziekpunten in de routine: duidelijker en te bewerken */
+.tl-punt { border-left: 2px dashed rgba(240,169,44,.95); z-index: 2; }
+.tl-punt::before { display: none; }
+.tl-puntgreep { position: absolute; top: 3px; left: -8px; width: 14px; height: 14px; background: var(--geel); border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: ew-resize; pointer-events: auto; }
+.tl-puntgreep:hover { filter: brightness(1.1); transform: rotate(45deg) scale(1.15); }
+.tl-geen-punten .tl-punt { display: none; }

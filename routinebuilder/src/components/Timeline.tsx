@@ -21,6 +21,9 @@ interface Props {
   punten?: number[] // muziekpunten, seconden vanaf het getrimde begin
   markers?: number[] // eigen markers van de gebruiker
   onMarkers?: (m: number[]) => void
+  onPuntMove?: (i: number, t: number) => void // muziekpunt i (in `punten`) naar tijd t
+  onPuntWis?: (i: number) => void
+  verbergPunten?: boolean
   comments?: Opmerking[]
   onComments?: (c: Opmerking[]) => void // verplaatst
   onCommentOpen?: (id: string) => void // klik op een opmerking
@@ -150,6 +153,11 @@ export function Timeline(p: Props) {
     })
   }
 
+  const startPunt = (e: React.PointerEvent, i: number) => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onPuntMove) return
+    sleep(e, (ev) => { const q = pr.current; q.onPuntMove?.(i, Math.round(Math.max(0.05, Math.min(q.dur - 0.05, tijdVan(ev.clientX))) * 100) / 100) })
+  }
   const startOpm = (e: React.PointerEvent, o: Opmerking) => {
     const q0 = pr.current
     if (q0.readOnly || !q0.onComments) return
@@ -190,7 +198,7 @@ export function Timeline(p: Props) {
 
   return (
     <div className="tl-scroll" ref={scroll}>
-      <div className="tl-inner" ref={inner} style={{ width: breedte, height: TOTAAL }}
+      <div className={`tl-inner ${p.verbergPunten ? 'tl-geen-punten' : ''}`} ref={inner} style={{ width: breedte, height: TOTAAL }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
         onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.transform = `translateX(${Math.max(0, Math.min(p.dur, tijdVan(e.clientX))) * p.pps}px)` }; p.onHover?.(tijdVan(e.clientX)) }}
@@ -198,7 +206,11 @@ export function Timeline(p: Props) {
         onPointerDown={() => p.onSelect(undefined)}>
         <div className="tl-baan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} aria-hidden />
         <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} onPointerDown={(e) => { e.stopPropagation(); p.onSelect(undefined); p.onSeek(tijdVan(e.clientX)) }} data-testid="golf" />
-        {p.punten?.map((t) => <div key={t} className="tl-punt" style={{ left: t * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF }} />)}
+        {p.punten?.map((t, i) => (
+          <div key={i} className="tl-punt" data-testid="muziekpunt" style={{ left: t * p.pps, top: HOOGTE_RULER, height: HOOGTE_GOLF }}>
+            {!p.readOnly && p.onPuntMove && <span className="tl-puntgreep" title={`Muziekpunt ${fmt(t, true)}. Sleep om te verplaatsen, dubbelklik om te wissen.`} onPointerDown={(e) => startPunt(e, i)} onDoubleClick={() => p.onPuntWis?.(i)} />}
+          </div>
+        ))}
         <div className="tl-ruler" style={{ height: HOOGTE_RULER }} onPointerDown={rulerDown} data-testid="ruler">
           {ticks.map((t) => <span key={t} className="tl-tick" style={{ left: t * p.pps }}>{fmt(t)}</span>)}
           {p.loop && <>

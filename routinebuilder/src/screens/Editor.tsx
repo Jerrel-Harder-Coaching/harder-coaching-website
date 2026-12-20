@@ -3,7 +3,7 @@ import type { Nav } from '../App'
 import { PdfKnop } from '../components/PdfKnop'
 import { PoseFilters } from '../components/PoseFilters'
 import { Timeline, type Loop } from '../components/Timeline'
-import { zichtbarePunten } from '../audio/onsets'
+import { zichtbareIndices } from '../audio/onsets'
 import { trimDuur } from '../audio/trim'
 import { fmt, parseTime } from '../lib/format'
 import { uid } from '../lib/id'
@@ -12,7 +12,7 @@ import { addItem, einde, fit, maxEinde, moveItem, resizeItem, stats, type SnapMo
 import { useSongPlayer } from '../lib/useSongPlayer'
 import { filterPoses, type PoseFilter } from '../model/poseFilter'
 import { poseLabel } from '../model/poseLabel'
-import type { Item, Opmerking, Pose, Routine } from '../model/types'
+import type { Item, Muziekpunt, Opmerking, Pose, Routine } from '../model/types'
 import { useFotoUrl } from '../lib/foto'
 import { useApp } from '../store'
 import { Icon } from '../ui/Icon'
@@ -32,7 +32,17 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
   const [pps, setPps] = useState(40)
   const hoverT = useRef<number | null>(null)
   const ppsRef = useRef(pps); ppsRef.current = pps
-  const punten = useMemo(() => (song ? zichtbarePunten(song) : []), [song])
+  const puntIdx = useMemo(() => (song ? zichtbareIndices(song) : []), [song])
+  const punten = useMemo(() => (song ? puntIdx.map((i) => song.punten![i].t - song.trim.start) : []), [song, puntIdx])
+  const [toonPunten, setToonPunten] = useState(true)
+  // Muziekpunten bewerken: dit past het liedje aan, dus ze veranderen ook in het tabblad Liedjes en in andere routines met dit liedje.
+  const wijzigPunten = useCallback((fn: (l: Muziekpunt[]) => Muziekpunt[]) => {
+    if (!song) return
+    update(['liedjes'], (d) => ({ ...d, songs: d.songs.map((s) => (s.id === song.id ? { ...s, punten: fn(s.punten ?? []) } : s)) }))
+  }, [song?.id, update]) // eslint-disable-line react-hooks/exhaustive-deps
+  const puntNaar = (i: number, rel: number) => { const k = puntIdx[i], b = song?.trim.start ?? 0; wijzigPunten((l) => l.map((p, n) => (n === k ? { t: Math.round((rel + b) * 100) / 100, s: 1 } : p))) }
+  const puntWis = (i: number) => { const k = puntIdx[i]; wijzigPunten((l) => l.filter((_, n) => n !== k)) }
+  const puntRef = useRef({ puntIdx, punten, wijzigPunten, song }); puntRef.current = { puntIdx, punten, wijzigPunten, song }
   const [tempo, setTempo] = useState(1)
   const [loop, setLoop] = useState<Loop | null>(null)
   const [spelend, setSpelend] = useState(false)
@@ -149,6 +159,15 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
         if (t === null) return
         e.preventDefault(); opmerkingBij(t)
       }
+      else if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const { puntIdx: idx, punten: vis, wijzigPunten: wijzig, song: sg } = puntRef.current
+        if (!sg) return
+        e.preventDefault()
+        const t = hoverT.current ?? stand.current // met de muis op de tijdlijn daar, anders op de afspeelpositie
+        const dichtbij = vis.findIndex((x) => Math.abs(x - t) < 8 / ppsRef.current)
+        if (dichtbij >= 0) { const k = idx[dichtbij]; wijzig((l) => l.filter((_, n) => n !== k)) }
+        else wijzig((l) => [...l, { t: Math.round((Math.max(0.05, Math.min(dur - 0.05, t)) + sg.trim.start) * 100) / 100, s: 1 }])
+      }
       else if (e.key === 'Home') { e.preventDefault(); naarBegin() }
       else if (e.code === 'Space') { e.preventDefault(); void toggle() }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); verwijder(sel) } }
@@ -193,10 +212,11 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
       <PageHead sub={song?.naam ?? 'Liedje ontbreekt'} info={{ titel: 'Routine bewerken', children: <>
         <p>Hier zet je poses en flows op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
         <h3>Blokken plaatsen</h3><ul><li>Sleep een pose uit de lijst rechts op de tijdlijn, of klik op <strong>+</strong> om hem op de eerstvolgende vrije plek te zetten.</li><li>Sleep een blok om het te verplaatsen. Sleep de randen om de duur te wijzigen.</li><li>Blokken overlappen nooit. Als er geen plek is, krijg je een melding.</li><li>Klik op een blok om pose, tijd, duur en notitie aan te passen (onderaan). Esc deselecteert.</li></ul>
+        <h3>Muziekpunten</h3><p>De gele ruitjes in de golf zijn momenten in de muziek waar iets gebeurt, zoals een klap of een nieuwe maat. Je kunt ze hier bewerken: sleep een ruitje om het te verplaatsen, dubbelklik om het te wissen, of druk op <kbd>P</kbd> om er een te zetten (met je muis op de tijdlijn, anders op de afspeelpositie). Staat er al een punt vlakbij, dan wist <kbd>P</kbd> die. Met de knop <em>Muziekpunten</em> verberg je ze. Let op: de punten horen bij het liedje, dus een wijziging geldt ook in andere routines met dit liedje en in het tabblad Liedjes. Zelf gezette of verplaatste punten blijven altijd zichtbaar, ook als je de gevoeligheid verlaagt.</p>
         <h3>Opmerkingen</h3><p>Zet de muis op de tijdlijn en druk op <kbd>C</kbd> (of gebruik de knop <em>Opmerking</em> voor de afspeelpositie) om een oranje opmerking te plaatsen, bijvoorbeeld hoe je een overgang inzet. Je hoeft er geen flow voor te maken. Klik op het label om de tekst te wijzigen, sleep om te verplaatsen. Tijdens het oefenen zie je de opmerking als cue.</p>
         <h3>Markers</h3><p>Zet de muis op de tijdlijn en druk op <kbd>M</kbd> om een blauwe marker te plaatsen, bijvoorbeeld op een moment waar een pose moet beginnen. Blokken klikken vast aan markers. Sleep het vlaggetje bovenin om een marker te verplaatsen. Markers horen bij de routine en gelden voor alle versies.</p>
         <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan. Een lichte gele lijn laat zien waar je muis staat.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
-        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>Home</kbd> terug naar het begin van het liedje</li><li><kbd>C</kbd> zet een opmerking op de plek van je muis</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
+        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>Home</kbd> terug naar het begin van het liedje</li><li><kbd>P</kbd> zet of wist een muziekpunt</li><li><kbd>C</kbd> zet een opmerking op de plek van je muis</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
         titel={<input aria-label="Naam routine" className="titel-input" value={routine.naam} onChange={(e) => setRoutine((r) => ({ ...r, naam: e.target.value }))} />}>
         <PdfKnop routine={routine} />
         <button className="btn icon-l" disabled={!items.length || !song} onClick={() => nav({ full: 'uitvoeren', routineId, versieId: versie.id })}><Icon naam="play" size={20} />Oefenen</button>
@@ -250,13 +270,14 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
                 <option value="punten" disabled={!punten.length}>Op muziekpunten{punten.length ? '' : ' (geen gevonden)'}</option>
               </select></div>
             <div className="grp"><label className="lbl" htmlFor="zm">Zoom</label><div style={{ width: 190 }}><ProcentRange id="zm" min={25} max={800} step={5} vrijMin={10} vrijMax={1000} label="Zoom" value={(pps / fitPps) * 100} onChange={(v) => setPps(Math.max(1, (fitPps * v) / 100))} /></div></div>
+            <div className="grp"><button className={`btn sm icon-l ${toonPunten ? '' : 'tonal'}`} aria-pressed={toonPunten} onClick={() => setToonPunten((v) => !v)} title="Muziekpunten tonen of verbergen. P zet of wist een punt."><Icon naam="wave" size={16} />Muziekpunten</button></div>
             <div className="grp"><button className="btn sm tonal icon-l" onClick={() => opmerkingBij(stand.current)} title="Opmerking op de afspeelpositie (of C met je muis op de tijdlijn)"><Icon naam="edit" size={16} />Opmerking</button></div>
             <div className="grp">
               <button className={`btn sm icon-l ${loop?.aan ? '' : 'tonal'}`} onClick={() => setLoop((l) => (l ? { ...l, aan: !l.aan } : { a: stand.current, b: Math.min(dur, stand.current + 8), aan: true }))} aria-pressed={!!loop?.aan}><Icon naam="loop" size={16} />Loop {loop?.aan ? 'aan' : 'uit'}</button>
               {loop && <button className="ibtn sm" aria-label="Loop wissen" title="Loop wissen" onClick={() => setLoop(null)}><Icon naam="close" size={18} /></button>}
             </div>
           </div>
-          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
+          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} verbergPunten={!toonPunten} onPuntMove={puntNaar} onPuntWis={puntWis} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
             getTime={() => (player ? player.time : stand.current)} playing={() => !!player?.playing}
             onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}

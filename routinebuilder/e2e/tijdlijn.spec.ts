@@ -41,3 +41,27 @@ test('M zet en wist een marker op de plek van de muis', async ({ page }) => {
   await page.keyboard.press('m')
   await expect(page.getByTestId('marker')).toHaveCount(1)
 })
+
+test('P zet en wist een muziekpunt, slepen verplaatst en dubbelklikken wist', async ({ page }) => {
+  await maakRoutine(page)
+  const golf = page.getByTestId('golf')
+  const b = (await golf.boundingBox())!
+  const punten = page.getByTestId('muziekpunt')
+  const n0 = await punten.count()
+  const x = b.x + b.width * 0.6
+  await page.mouse.move(x, b.y + 40)
+  await page.keyboard.press('p')
+  await expect(punten).toHaveCount(n0 + 1)
+  await page.keyboard.press('p') // zelfde plek: wist het punt weer
+  await expect(punten).toHaveCount(n0)
+  await page.keyboard.press('p')
+  await expect(punten).toHaveCount(n0 + 1)
+  const greep = page.locator('.tl-puntgreep').last()
+  const g0 = (await greep.boundingBox())!
+  await page.mouse.move(g0.x + g0.width / 2, g0.y + g0.height / 2)
+  await page.mouse.down(); await page.mouse.move(g0.x + 120, g0.y + g0.height / 2, { steps: 5 }); await page.mouse.up()
+  const g1 = (await page.locator('.tl-puntgreep').last().boundingBox())!
+  expect(g1.x).toBeGreaterThan(g0.x + 80)
+  await page.locator('.tl-puntgreep').last().dblclick()
+  await expect(punten).toHaveCount(n0)
+})

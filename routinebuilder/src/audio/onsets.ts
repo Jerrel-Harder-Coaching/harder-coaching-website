@@ -54,6 +54,13 @@ export const drempelVoor = (gevoeligheid: number) => 0.9 - 0.8 * (Math.max(0, Ma
 
 /** Punten die bij de huidige gevoeligheid zichtbaar zijn, binnen het getrimde stuk, in tijd vanaf het getrimde begin. */
 export function zichtbarePunten(song: Pick<Song, 'punten' | 'puntenGevoeligheid' | 'trim'>): number[] {
+  return zichtbareIndices(song).map((i) => song.punten![i].t - song.trim.start)
+}
+
+/** Posities in `song.punten` van de punten die nu zichtbaar zijn (zelfde volgorde als zichtbarePunten). */
+export function zichtbareIndices(song: Pick<Song, 'punten' | 'puntenGevoeligheid' | 'trim'>): number[] {
   const d = drempelVoor(song.puntenGevoeligheid ?? STANDAARD_GEVOELIGHEID)
-  return (song.punten ?? []).filter((p) => p.s >= d && p.t > song.trim.start + 0.05 && p.t < song.trim.eind - 0.05).map((p) => p.t - song.trim.start)
+  const uit: number[] = []
+  ;(song.punten ?? []).forEach((p, i) => { if (p.s >= d && p.t > song.trim.start + 0.05 && p.t < song.trim.eind - 0.05) uit.push(i) })
+  return uit
 }
