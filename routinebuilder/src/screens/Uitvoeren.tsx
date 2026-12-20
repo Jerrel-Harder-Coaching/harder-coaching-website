@@ -128,7 +128,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   const notitie = nu ? (nu.notitie ?? nuPose?.notitie ?? '') : ''
   const eind = items.length ? Math.max(...items.map(einde)) : 1
   // Eigen opmerkingen verschijnen vlak voor hun moment en blijven even staan
-  const opmerkingen = (routine?.comments ?? []).filter((c) => t >= c.t - 4 && t <= c.t + 2)
+  const opmerkingen = (routine?.comments ?? []).filter((c) => (c.eind !== undefined ? t >= c.t - 4 && t <= c.eind : t >= c.t - 4 && t <= c.t + 2))
   const dur = player?.dur ?? 1
   const totaal = Math.max(dur, eind, 1) // breedte van de muziektijdlijn
 
@@ -195,7 +195,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
             return <div key={i.id} className={`u-blok ${i.id === nu?.id ? 'nu' : ''} ${p?.type === 'transitie' ? 'trans' : ''}`} style={{ left: `${(i.start / totaal) * 100}%`, width: `${(i.duur / totaal) * 100}%`, ['--c' as string]: p?.kleur }} title={poseLabel(p, data.poses)}>{poseLabel(p, data.poses)}</div>
           })}
         </div>
-        {(routine.comments ?? []).map((c) => <div key={c.id} className="u-opmlijn" style={{ left: `${(c.t / totaal) * 100}%` }} title={c.tekst} />)}
+        {(routine.comments ?? []).map((c) => <div key={c.id} className={`u-opmlijn ${c.eind !== undefined ? 'bereik' : ''}`} style={{ left: `${(c.t / totaal) * 100}%`, width: c.eind !== undefined ? `${((c.eind - c.t) / totaal) * 100}%` : 0 }} title={c.tekst} />)}
         <div className="u-voortgang" style={{ left: `${Math.min(100, (t / totaal) * 100)}%` }} />
       </div>
       <div className="u-tijd">{fmt(t, true)} / {fmt(dur)}{fase === 'stil' ? ' · gepauzeerd' : ''}</div>

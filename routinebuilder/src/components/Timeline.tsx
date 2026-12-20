@@ -27,6 +27,7 @@ interface Props {
   comments?: Opmerking[]
   onComments?: (c: Opmerking[]) => void // verplaatst
   onCommentOpen?: (id: string) => void // klik op een opmerking
+  onCommentNew?: (t: number, eind: number) => void // sleep op de opmerkingenstrook
   startScroll?: number // seconden aan de linkerkant bij het openen
   onScrollT?: (sec: number) => void
   naarStart?: number // verhoog om naar het begin te scrollen
@@ -158,18 +159,45 @@ export function Timeline(p: Props) {
     if (q0.readOnly || !q0.onPuntMove) return
     sleep(e, (ev) => { const q = pr.current; q.onPuntMove?.(i, Math.round(Math.max(0.05, Math.min(q.dur - 0.05, tijdVan(ev.clientX))) * 100) / 100) })
   }
+  const r2 = (x: number) => Math.round(x * 100) / 100
+  const zetOpm = (id: string, fn: (c: Opmerking) => Opmerking) => { const q = pr.current; q.onComments?.((q.comments ?? []).map((c) => (c.id === id ? fn(c) : c)).sort((a, b) => a.t - b.t)) }
+  // Verplaatsen (hele opmerking) of klikken om te bewerken
   const startOpm = (e: React.PointerEvent, o: Opmerking) => {
     const q0 = pr.current
     if (q0.readOnly || !q0.onComments) return
-    const x0 = e.clientX; let verplaatst = false
+    const x0 = e.clientX, lengte = o.eind !== undefined ? o.eind - o.t : 0; let verplaatst = false
     sleep(e, (ev) => {
       if (!verplaatst && Math.abs(ev.clientX - x0) < 4) return
       verplaatst = true
-      const q = pr.current, lijst = q.comments ?? []
-      const t = Math.round(tijdVan(ev.clientX) * 100) / 100
-      q.onComments?.(lijst.map((c) => (c.id === o.id ? { ...c, t } : c)).sort((a, b) => a.t - b.t))
+      const dur = pr.current.dur
+      const t = r2(Math.max(0, Math.min(dur - lengte, o.t + (ev.clientX - x0) / pr.current.pps)))
+      zetOpm(o.id, (c) => ({ ...c, t, eind: c.eind !== undefined ? r2(t + lengte) : undefined }))
     }, () => { if (!verplaatst) pr.current.onCommentOpen?.(o.id) })
   }
+  // Begin of eind van een periode slepen
+  const startOpmRand = (e: React.PointerEvent, o: Opmerking, rand: 'start' | 'eind') => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onComments || o.eind === undefined) return
+    sleep(e, (ev) => {
+      const t = tijdVan(ev.clientX)
+      zetOpm(o.id, (c) => (c.eind === undefined ? c : rand === 'start' ? { ...c, t: r2(Math.min(t, c.eind - 0.25)) } : { ...c, eind: r2(Math.max(t, c.t + 0.25)) }))
+    })
+  }
+  // Slepen over de lege strook maakt een nieuwe periode
+  const startOpmNieuw = (e: React.PointerEvent) => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onCommentNew) return
+    const x0 = e.clientX, t0 = tijdVan(e.clientX); let sleepte = false
+    sleep(e, (ev) => { if (Math.abs(ev.clientX - x0) >= 6) sleepte = true }, () => {
+      if (!sleepte) return
+      const t1 = tijdVan(lastX.current)
+      pr.current.onCommentNew?.(r2(Math.min(t0, t1)), r2(Math.max(t0, t1)))
+    })
+    lastX.current = e.clientX
+    const mv = (ev: PointerEvent) => { lastX.current = ev.clientX }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', () => window.removeEventListener('pointermove', mv), { once: true })
+  }
+  const lastX = useRef(0)
 
   // Liniaal: klikken = springen, slepen = loop kiezen
   const rulerDown = (e: React.PointerEvent) => {
@@ -249,8 +277,14 @@ export function Timeline(p: Props) {
             <span className="tl-flag" title={`Marker ${fmt(t, true)}. Sleep om te verplaatsen, M erop om te wissen.`} onPointerDown={(e) => startMarker(e, i)} />
           </div>
         ))}
-        <div className="tl-opmbaan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN, height: HOOGTE_OPM }} aria-hidden />
-        {p.comments?.map((o) => (
+        <div className="tl-opmbaan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN, height: HOOGTE_OPM, pointerEvents: p.readOnly ? 'none' : 'auto' }} title="Sleep hier om een opmerking over een periode te maken" onPointerDown={startOpmNieuw} />
+        {p.comments?.map((o) => o.eind !== undefined ? (
+          <div key={o.id} className="tl-opm bereik" data-testid="opmerking" style={{ left: o.t * p.pps, width: Math.max(6, (o.eind - o.t) * p.pps), height: TOTAAL }}>
+            <button type="button" className="tl-opmbalk" title={`${fmt(o.t, true)} – ${fmt(o.eind, true)} · ${o.tekst || 'Opmerking'}. Klik om te bewerken, sleep om te verplaatsen.`} onPointerDown={(e) => startOpm(e, o)} onKeyDown={(e) => { if (e.key === 'Enter') p.onCommentOpen?.(o.id) }}>
+              <span className="tl-opmgrip l" onPointerDown={(e) => startOpmRand(e, o, 'start')} /><span className="tl-opmtekst">{o.tekst || 'Opmerking'}</span><span className="tl-opmgrip r" onPointerDown={(e) => startOpmRand(e, o, 'eind')} />
+            </button>
+          </div>
+        ) : (
           <div key={o.id} className="tl-opm" data-testid="opmerking" style={{ left: o.t * p.pps, height: TOTAAL }}>
             <button type="button" className="tl-opmlbl" title={`${fmt(o.t, true)} · ${o.tekst || 'Opmerking'}. Klik om te bewerken, sleep om te verplaatsen.`} onPointerDown={(e) => startOpm(e, o)} onKeyDown={(e) => { if (e.key === 'Enter') p.onCommentOpen?.(o.id) }}>{o.tekst || 'Opmerking'}</button>
           </div>

@@ -220,7 +220,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
         <p>Hier zet je poses en flows op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
         <h3>Blokken plaatsen</h3><ul><li>Sleep een pose uit de lijst rechts op de tijdlijn, of klik op <strong>+</strong> om hem op de eerstvolgende vrije plek te zetten.</li><li>Sleep een blok om het te verplaatsen. Sleep de randen om de duur te wijzigen.</li><li>Blokken overlappen nooit. Als er geen plek is, krijg je een melding.</li><li>Klik op een blok om pose, tijd, duur en notitie aan te passen (onderaan). Esc deselecteert.</li></ul>
         <h3>Muziekpunten</h3><p>De gele ruitjes in de golf zijn momenten in de muziek waar iets gebeurt, zoals een klap of een nieuwe maat. Je kunt ze hier bewerken: sleep een ruitje om het te verplaatsen, dubbelklik om het te wissen, of druk op <kbd>P</kbd> om er een te zetten (met je muis op de tijdlijn, anders op de afspeelpositie). Staat er al een punt vlakbij, dan wist <kbd>P</kbd> die. Met de knop <em>Muziekpunten</em> verberg je ze. Let op: de punten horen bij het liedje, dus een wijziging geldt ook in andere routines met dit liedje en in het tabblad Liedjes. Zelf gezette of verplaatste punten blijven altijd zichtbaar, ook als je de gevoeligheid verlaagt.</p>
-        <h3>Opmerkingen</h3><p>Zet de muis op de tijdlijn en druk op <kbd>C</kbd> (of gebruik de knop <em>Opmerking</em> voor de afspeelpositie) om een oranje opmerking te plaatsen, bijvoorbeeld hoe je een overgang inzet. Je hoeft er geen flow voor te maken. Klik op het label om de tekst te wijzigen, sleep om te verplaatsen. Tijdens het oefenen zie je de opmerking als cue.</p>
+        <h3>Opmerkingen</h3><p>Zet de muis op de tijdlijn en druk op <kbd>C</kbd> (of gebruik de knop <em>Opmerking</em> voor de afspeelpositie) om een oranje opmerking te plaatsen, bijvoorbeeld hoe je een overgang inzet. Je hoeft er geen flow voor te maken. Een opmerking kan op één moment staan of een periode beslaan (van – tot): kies dat in het venster, of sleep op de strook onder de blokken om meteen een periode te maken. Klik op een opmerking om de tekst of tijden te wijzigen, sleep om te verplaatsen en sleep aan de randen van een periode om hem korter of langer te maken. Tijdens het oefenen zie je de opmerking als cue.</p>
         <h3>Markers</h3><p>Zet de muis op de tijdlijn en druk op <kbd>M</kbd> om een blauwe marker te plaatsen, bijvoorbeeld op een moment waar een pose moet beginnen. Blokken klikken vast aan markers. Sleep het vlaggetje bovenin om een marker te verplaatsen. Markers horen bij de routine en gelden voor alle versies.</p>
         <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan. Een lichte gele lijn laat zien waar je muis staat.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
         <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>Home</kbd> terug naar het begin van het liedje</li><li><kbd>P</kbd> zet of wist een muziekpunt</li><li><kbd>C</kbd> zet een opmerking op de plek van je muis</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
@@ -284,7 +284,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
               {loop && <button className="ibtn sm" aria-label="Loop wissen" title="Loop wissen" onClick={() => setLoop(null)}><Icon naam="close" size={18} /></button>}
             </div>
           </div>
-          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} verbergPunten={!toonPunten} onPuntMove={puntNaar} onPuntWis={puntWis} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
+          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} verbergPunten={!toonPunten} onPuntMove={puntNaar} onPuntWis={puntWis} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentNew={(t, eind) => setOpm({ id: uid(), t, eind, tekst: '' })} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
             getTime={() => (player && !stilRef.current ? player.time : stand.current)} playing={() => !!player?.playing || stilRef.current}
             onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}
@@ -314,7 +314,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
           </div>
         </aside>
       </div>
-      {opm && <OpmerkingDialoog key={opm.id} start={opm} bestaand={!!routine.comments?.some((c) => c.id === opm.id)} onSluit={() => setOpm(null)}
+      {opm && <OpmerkingDialoog key={opm.id} start={opm} dur={dur} bestaand={!!routine.comments?.some((c) => c.id === opm.id)} onSluit={() => setOpm(null)}
         onOpslaan={(o) => { setRoutine((r) => { const l = r.comments ?? []; const nieuw = l.some((c) => c.id === o.id) ? l.map((c) => (c.id === o.id ? o : c)) : [...l, o]; return { ...r, comments: nieuw.sort((a, b) => a.t - b.t) } }); setOpm(null) }}
         onWis={() => { setRoutine((r) => ({ ...r, comments: (r.comments ?? []).filter((c) => c.id !== opm.id) })); setOpm(null) }} />}
     </div>
@@ -357,14 +357,33 @@ function Inspector({ item, items, dur, poses, onItems, onDup, onDel }: { item: I
   )
 }
 
-function OpmerkingDialoog({ start, bestaand, onOpslaan, onWis, onSluit }: { start: Opmerking; bestaand: boolean; onOpslaan: (o: Opmerking) => void; onWis: () => void; onSluit: () => void }) {
+function OpmerkingDialoog({ start, bestaand, dur, onOpslaan, onWis, onSluit }: { start: Opmerking; bestaand: boolean; dur: number; onOpslaan: (o: Opmerking) => void; onWis: () => void; onSluit: () => void }) {
   const [tekst, setTekst] = useState(start.tekst)
-  const opslaan = () => { if (tekst.trim()) onOpslaan({ ...start, tekst: tekst.trim() }); else if (bestaand) onWis(); else onSluit() }
+  const [periode, setPeriode] = useState(start.eind !== undefined)
+  const [van, setVan] = useState(fmt(start.t, true))
+  const [tot, setTot] = useState(fmt(start.eind ?? Math.min(dur, start.t + 4), true))
+  const [fout, setFout] = useState('')
+  const opslaan = () => {
+    if (!tekst.trim()) { if (bestaand) onWis(); else onSluit(); return }
+    const t = parseTime(van)
+    if (t === null || t > dur) return setFout(`Vul een geldige starttijd in (tussen 0:00 en ${fmt(dur)}).`)
+    if (!periode) return onOpslaan({ id: start.id, t: Math.round(t * 100) / 100, tekst: tekst.trim() })
+    const e = parseTime(tot)
+    if (e === null || e > dur) return setFout(`Vul een geldige eindtijd in (tot ${fmt(dur)}).`)
+    if (e <= t) return setFout('De eindtijd moet na de starttijd liggen.')
+    onOpslaan({ id: start.id, t: Math.round(t * 100) / 100, eind: Math.round(e * 100) / 100, tekst: tekst.trim() })
+  }
   return (
     <Dialog titel={bestaand ? 'Opmerking bewerken' : 'Nieuwe opmerking'} label="Opmerking" onSluit={onSluit}
       acties={<>{bestaand && <button className="btn text" onClick={onWis}><Icon naam="trash" size={18} />Verwijderen</button>}<span className="spacer" /><button className="btn text" onClick={onSluit}>Annuleren</button><button className="btn" onClick={opslaan}>Opslaan</button></>}>
-      <p className="muted small">Op {fmt(start.t, true)}. Bijvoorbeeld: hoe je een overgang inzet of waar je op moet letten.</p>
-      <div className="field"><label className="lbl" htmlFor="opm">Opmerking</label><textarea id="opm" data-autofocus value={tekst} onChange={(e) => setTekst(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) opslaan() }} /></div>
+      {fout && <Banner soort="fout">{fout}</Banner>}
+      <div className="field"><span className="lbl">Wanneer</span>
+        <div className="seg" role="group" aria-label="Soort opmerking"><button type="button" aria-pressed={!periode} onClick={() => setPeriode(false)}>Op één moment</button><button type="button" aria-pressed={periode} onClick={() => setPeriode(true)}>Van – tot</button></div></div>
+      <div className="row top">
+        <div className="field"><label className="lbl" htmlFor="opv">{periode ? 'Van (m:ss)' : 'Tijd (m:ss)'}</label><input id="opv" value={van} onChange={(e) => setVan(e.target.value)} /></div>
+        {periode && <div className="field"><label className="lbl" htmlFor="opt">Tot (m:ss)</label><input id="opt" value={tot} onChange={(e) => setTot(e.target.value)} /></div>}
+      </div>
+      <div className="field"><label className="lbl" htmlFor="opm">Opmerking</label><textarea id="opm" data-autofocus value={tekst} onChange={(e) => setTekst(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) opslaan() }} placeholder="Bijvoorbeeld: hoe je deze overgang inzet" /></div>
     </Dialog>
   )
 }

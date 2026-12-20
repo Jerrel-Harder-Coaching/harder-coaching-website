@@ -50,7 +50,8 @@ export interface Versie {
   gemaakt: string
 }
 
-export interface Opmerking { id: string; t: number; tekst: string } // eigen opmerking op de tijdlijn, t in seconden vanaf het getrimde begin
+/** Eigen opmerking op de tijdlijn: op één moment (t) of van t tot eind. Seconden vanaf het getrimde begin. */
+export interface Opmerking { id: string; t: number; eind?: number; tekst: string }
 
 export interface Routine {
   id: string
