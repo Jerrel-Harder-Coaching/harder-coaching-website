@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { drawPeaks } from './drawPeaks'
 import { fmt } from '../lib/format'
 import { actiefItem, einde, moveItem, randen, resizeItem, snapTime, type SnapMode } from '../lib/timeline'
+import { useFotoUrl } from '../lib/foto'
 import { poseLabel } from '../model/poseLabel'
-import type { Item, Pose, Song } from '../model/types'
+import { useApp } from '../store'
+import type { Item, Opmerking, Pose, Song } from '../model/types'
 
 export interface Loop { a: number; b: number; aan: boolean }
 
@@ -19,6 +21,12 @@ interface Props {
   punten?: number[] // muziekpunten, seconden vanaf het getrimde begin
   markers?: number[] // eigen markers van de gebruiker
   onMarkers?: (m: number[]) => void
+  comments?: Opmerking[]
+  onComments?: (c: Opmerking[]) => void // verplaatst
+  onCommentOpen?: (id: string) => void // klik op een opmerking
+  startScroll?: number // seconden aan de linkerkant bij het openen
+  onScrollT?: (sec: number) => void
+  naarStart?: number // verhoog om naar het begin te scrollen
   onHover?: (t: number | null) => void // tijd onder de muis, of null als de muis weg is
   loop: Loop | null
   getTime: () => number
@@ -31,8 +39,15 @@ interface Props {
   readOnly?: boolean
 }
 
-const HOOGTE_RULER = 28, HOOGTE_GOLF = 96, HOOGTE_BAAN = 78 // golf en blokken staan onder elkaar, zodat de muziek zichtbaar blijft
-const TOTAAL = HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN
+const HOOGTE_RULER = 28, HOOGTE_GOLF = 96, HOOGTE_BAAN = 78, HOOGTE_OPM = 30 // golf en blokken staan onder elkaar, zodat de muziek zichtbaar blijft
+const TOTAAL = HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN + HOOGTE_OPM
+
+/** Kleine afbeelding in een blok, helemaal zichtbaar (niet bijgesneden). */
+function BlokFoto({ foto }: { foto?: string }) {
+  const { storage } = useApp()
+  const url = useFotoUrl(storage, foto)
+  return url ? <img className="tl-foto" src={url} alt="" draggable={false} /> : null
+}
 
 export function Timeline(p: Props) {
   const scroll = useRef<HTMLDivElement>(null)
@@ -49,6 +64,15 @@ export function Timeline(p: Props) {
     const ro = new ResizeObserver(() => setViewW(el.clientWidth))
     ro.observe(el); setViewW(el.clientWidth)
     return () => ro.disconnect()
+  }, [])
+
+  // Eerder bewaarde scrollpositie terugzetten en wijzigingen doorgeven
+  useLayoutEffect(() => { if (p.startScroll) scroll.current!.scrollLeft = p.startScroll * p.pps }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p.naarStart) scroll.current!.scrollLeft = 0 }, [p.naarStart])
+  useEffect(() => {
+    const el = scroll.current!
+    const f = () => pr.current.onScrollT?.(el.scrollLeft / pr.current.pps)
+    el.addEventListener('scroll', f, { passive: true }); return () => el.removeEventListener('scroll', f)
   }, [])
 
   const teken = () => {
@@ -126,6 +150,19 @@ export function Timeline(p: Props) {
     })
   }
 
+  const startOpm = (e: React.PointerEvent, o: Opmerking) => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onComments) return
+    const x0 = e.clientX; let verplaatst = false
+    sleep(e, (ev) => {
+      if (!verplaatst && Math.abs(ev.clientX - x0) < 4) return
+      verplaatst = true
+      const q = pr.current, lijst = q.comments ?? []
+      const t = Math.round(tijdVan(ev.clientX) * 100) / 100
+      q.onComments?.(lijst.map((c) => (c.id === o.id ? { ...c, t } : c)).sort((a, b) => a.t - b.t))
+    }, () => { if (!verplaatst) pr.current.onCommentOpen?.(o.id) })
+  }
+
   // Liniaal: klikken = springen, slepen = loop kiezen
   const rulerDown = (e: React.PointerEvent) => {
     if (pr.current.readOnly) { e.stopPropagation(); pr.current.onSeek(tijdVan(e.clientX)); return }
@@ -176,14 +213,20 @@ export function Timeline(p: Props) {
         <div className="tl-blokken" style={{ top: HOOGTE_RULER + HOOGTE_GOLF + 6 }}>
           {p.items.map((it) => {
             const pose = p.poses.find((x) => x.id === it.poseId)
+            const van = pose?.type === 'transitie' ? p.poses.find((x) => x.id === pose.van) : undefined
+            const naar = pose?.type === 'transitie' ? p.poses.find((x) => x.id === pose.naar) : undefined
+            const breedteBlok = Math.max(4, it.duur * p.pps)
             const over = p.maxEinde !== undefined && einde(it) > p.maxEinde + 1e-6
             return (
-              <div key={it.id} data-id={it.id} data-testid="blok" tabIndex={0} role="button" aria-label={`${poseLabel(pose)}, ${fmt(it.start, true)}, ${it.duur.toFixed(1)} seconden`}
+              <div key={it.id} data-id={it.id} data-testid="blok" tabIndex={0} role="button" aria-label={`${poseLabel(pose, p.poses)}, ${fmt(it.start, true)}, ${it.duur.toFixed(1)} seconden`}
                 className={`tl-blok ${pose?.type === 'transitie' ? 'trans' : ''} ${p.selected === it.id ? 'sel' : ''} ${over ? 'over' : ''}`}
                 style={{ left: it.start * p.pps, width: Math.max(4, it.duur * p.pps), ['--c' as string]: pose?.kleur }}
                 onPointerDown={(e) => startMove(e, it)} onFocus={() => p.onSelect(it.id)}>
                 <span className="tl-grip l" onPointerDown={(e) => startResize(e, it, 'start')} />
-                <span className="tl-lbl">{poseLabel(pose)}</span>
+                {pose && breedteBlok >= 64 && (pose.type === 'transitie'
+                  ? <>{van?.foto && <BlokFoto foto={van.foto} />}{naar?.foto && breedteBlok >= 130 && <BlokFoto foto={naar.foto} />}{!van?.foto && !naar?.foto && <BlokFoto foto={pose.foto} />}</>
+                  : <BlokFoto foto={pose.foto} />)}
+                <span className="tl-lbl">{poseLabel(pose, p.poses)}</span>
                 <span className="tl-grip r" onPointerDown={(e) => startResize(e, it, 'eind')} />
               </div>
             )
@@ -192,6 +235,12 @@ export function Timeline(p: Props) {
         {p.markers?.map((t, i) => (
           <div key={i} className="tl-marker" data-testid="marker" style={{ left: t * p.pps, height: TOTAAL }}>
             <span className="tl-flag" title={`Marker ${fmt(t, true)}. Sleep om te verplaatsen, M erop om te wissen.`} onPointerDown={(e) => startMarker(e, i)} />
+          </div>
+        ))}
+        <div className="tl-opmbaan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF + HOOGTE_BAAN, height: HOOGTE_OPM }} aria-hidden />
+        {p.comments?.map((o) => (
+          <div key={o.id} className="tl-opm" data-testid="opmerking" style={{ left: o.t * p.pps, height: TOTAAL }}>
+            <button type="button" className="tl-opmlbl" title={`${fmt(o.t, true)} · ${o.tekst || 'Opmerking'}. Klik om te bewerken, sleep om te verplaatsen.`} onPointerDown={(e) => startOpm(e, o)} onKeyDown={(e) => { if (e.key === 'Enter') p.onCommentOpen?.(o.id) }}>{o.tekst || 'Opmerking'}</button>
           </div>
         ))}
         <div className="tl-hover" ref={hov} />

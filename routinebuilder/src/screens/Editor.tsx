@@ -12,10 +12,11 @@ import { addItem, einde, fit, maxEinde, moveItem, resizeItem, stats, type SnapMo
 import { useSongPlayer } from '../lib/useSongPlayer'
 import { filterPoses, type PoseFilter } from '../model/poseFilter'
 import { poseLabel } from '../model/poseLabel'
-import type { Item, Pose, Routine } from '../model/types'
+import type { Item, Opmerking, Pose, Routine } from '../model/types'
+import { useFotoUrl } from '../lib/foto'
 import { useApp } from '../store'
 import { Icon } from '../ui/Icon'
-import { Banner, EmptyState, InfoKnop, PageHead, ProcentRange, useUi } from '../ui/Ui'
+import { Banner, Dialog, EmptyState, InfoKnop, PageHead, ProcentRange, useUi } from '../ui/Ui'
 
 const TEMPOS = [0.5, 0.6, 0.75, 0.9, 1]
 export const itemNotitie = (i: Item, p?: Pose) => i.notitie ?? p?.notitie ?? ''
@@ -68,7 +69,32 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
 
   // Beginzoom: past het hele liedje in beeld
   const fitPps = dur ? Math.max(8, Math.min(60, 900 / dur)) : 40
-  useEffect(() => { if (dur) setPps(fitPps) }, [dur]) // eslint-disable-line react-hooks/exhaustive-deps
+  const eersteKeer = useRef(true)
+  useEffect(() => {
+    if (!dur) return
+    // Bij het openen terug naar de bewaarde zoom van deze routine; daarna (bijv. na trimmen) weer het hele liedje
+    const zoom = eersteKeer.current ? routine?.weergave?.zoom : undefined
+    eersteKeer.current = false
+    setPps(zoom ? (fitPps * zoom) / 100 : fitPps)
+  }, [dur]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Zoom en scrollpositie per routine bewaren (met vertraging, zodat scrollen niet steeds opslaat)
+  const scrollT = useRef(routine?.weergave?.scroll ?? 0)
+  const weergaveTimer = useRef<number>()
+  const plan = useCallback(() => {
+    window.clearTimeout(weergaveTimer.current)
+    weergaveTimer.current = window.setTimeout(() => {
+      if (!dur) return
+      const zoom = Math.round((ppsRef.current / fitPps) * 1000) / 10, scroll = Math.round(scrollT.current * 10) / 10
+      setRoutine((r) => (r.weergave?.zoom === zoom && r.weergave?.scroll === scroll ? r : { ...r, weergave: { zoom, scroll } }))
+    }, 700)
+  }, [dur, fitPps, setRoutine])
+  useEffect(() => { if (dur) plan() }, [pps, dur, plan])
+  useEffect(() => () => window.clearTimeout(weergaveTimer.current), [])
+  const [naarStart, setNaarStart] = useState(0)
+  const [opm, setOpm] = useState<Opmerking | null>(null)
+  const opmerkingBij = useCallback((t: number) => setOpm({ id: uid(), t: Math.round(Math.max(0, Math.min(dur, t)) * 100) / 100, tekst: '' }), [dur])
+
 
   const seek = useCallback((t: number) => { stand.current = t; if (player) player.time = t }, [player])
   const toggle = useCallback(async () => {
@@ -82,6 +108,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
 
   // Klikken op de tijdlijn: spring daarheen. De muziek speelt alleen door als hij al liep; anders blijft hij op die plek staan.
   const seekEnSpeel = useCallback((t: number) => seek(t), [seek])
+  const naarBegin = useCallback(() => { seek(0); setNaarStart((n) => n + 1) }, [seek])
 
   const toevoegen = useCallback((poseId: string, t: number) => {
     const pose = data.poses.find((p) => p.id === poseId)
@@ -117,6 +144,12 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
           return { ...r, markers: nieuw }
         })
       }
+      else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = hoverT.current
+        if (t === null) return
+        e.preventDefault(); opmerkingBij(t)
+      }
+      else if (e.key === 'Home') { e.preventDefault(); naarBegin() }
       else if (e.code === 'Space') { e.preventDefault(); void toggle() }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); verwijder(sel) } }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); if (sel) dupliceer(sel) }
@@ -129,7 +162,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [toggle, sel, verwijder, dupliceer, seek, dur])
+  }, [toggle, sel, verwijder, dupliceer, seek, dur, opmerkingBij, naarBegin])
 
   if (!routine || !versie) return <div className="card"><EmptyState icoon="alert" titel="Routine niet gevonden" actie={<button className="btn" onClick={() => nav({ tab: 'routines' })}>Terug naar routines</button>} /></div>
   const st = stats(items, data.poses)
@@ -158,11 +191,12 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
   return (
     <div>
       <PageHead sub={song?.naam ?? 'Liedje ontbreekt'} info={{ titel: 'Routine bewerken', children: <>
-        <p>Hier zet je poses en transities op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
+        <p>Hier zet je poses en flows op de muziek. De golf van het liedje staat bovenaan, de blokken staan er direct onder.</p>
         <h3>Blokken plaatsen</h3><ul><li>Sleep een pose uit de lijst rechts op de tijdlijn, of klik op <strong>+</strong> om hem op de eerstvolgende vrije plek te zetten.</li><li>Sleep een blok om het te verplaatsen. Sleep de randen om de duur te wijzigen.</li><li>Blokken overlappen nooit. Als er geen plek is, krijg je een melding.</li><li>Klik op een blok om pose, tijd, duur en notitie aan te passen (onderaan). Esc deselecteert.</li></ul>
+        <h3>Opmerkingen</h3><p>Zet de muis op de tijdlijn en druk op <kbd>C</kbd> (of gebruik de knop <em>Opmerking</em> voor de afspeelpositie) om een oranje opmerking te plaatsen, bijvoorbeeld hoe je een overgang inzet. Je hoeft er geen flow voor te maken. Klik op het label om de tekst te wijzigen, sleep om te verplaatsen. Tijdens het oefenen zie je de opmerking als cue.</p>
         <h3>Markers</h3><p>Zet de muis op de tijdlijn en druk op <kbd>M</kbd> om een blauwe marker te plaatsen, bijvoorbeeld op een moment waar een pose moet beginnen. Blokken klikken vast aan markers. Sleep het vlaggetje bovenin om een marker te verplaatsen. Markers horen bij de routine en gelden voor alle versies.</p>
         <h3>Afspelen</h3><ul><li>Klik ergens op de tijdlijn om naar dat punt te springen. Speelt de muziek al, dan gaat hij vanaf daar door; anders blijft hij staan. Een lichte gele lijn laat zien waar je muis staat.</li><li>Sleep op de liniaal om een loop te kiezen. Zo oefen je één stuk steeds opnieuw.</li></ul>
-        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
+        <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> afspelen of pauzeren</li><li><kbd>←</kbd> <kbd>→</kbd> 1 s terug of vooruit (met <kbd>Shift</kbd> 5 s)</li><li><kbd>Home</kbd> terug naar het begin van het liedje</li><li><kbd>C</kbd> zet een opmerking op de plek van je muis</li><li><kbd>M</kbd> zet een marker op de plek van je muis (op een tijdlijn), nog een keer <kbd>M</kbd> op dezelfde plek wist hem</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van de loop</li><li><kbd>Del</kbd> verwijdert het blok, <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliceert het</li></ul></> }} terug={<button className="ibtn tonal" aria-label="Terug naar routines" onClick={() => nav({ tab: 'routines' })}><Icon naam="back" size={22} /></button>}
         titel={<input aria-label="Naam routine" className="titel-input" value={routine.naam} onChange={(e) => setRoutine((r) => ({ ...r, naam: e.target.value }))} />}>
         <PdfKnop routine={routine} />
         <button className="btn icon-l" disabled={!items.length || !song} onClick={() => nav({ full: 'uitvoeren', routineId, versieId: versie.id })}><Icon naam="play" size={20} />Oefenen</button>
@@ -175,7 +209,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
           <div className="metrics" aria-live="polite">
             <div className={`metric ${te_lang ? 'over' : ''}`}><div className="v">{fmt(st.totaal)}</div><div className="l">Totaal</div></div>
             <div className="metric"><div className="v">{st.poses}</div><div className="l">Poses</div></div>
-            <div className="metric"><div className="v">{st.transities}</div><div className="l">Transities</div></div>
+            <div className="metric"><div className="v">{st.transities}</div><div className="l">Flows</div></div>
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>
             {routine.maxDuur ? <>
@@ -199,6 +233,7 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
       <div className="editor-layout">
         <div>
           <div className="transport" role="toolbar" aria-label="Afspelen">
+            <button className="ibtn tonal" aria-label="Naar het begin" title="Naar het begin van het liedje (Home)" onClick={naarBegin} disabled={!player}><Icon naam="prev" size={22} /></button>
             <button className="ibtn filled lg" aria-label={spelend ? 'Pauze' : 'Afspelen'} title="Afspelen of pauzeren (Spatie) · ← → 1 s, shift 5 s · A/B zet loop" onClick={() => void toggle()} disabled={!player} style={{ width: 52, height: 52 }}><Icon naam={spelend ? 'pause' : 'play'} size={26} /></button>
             <TijdWeergave getTime={() => (player ? player.time : stand.current)} dur={dur} />
             <span className="spacer" />
@@ -215,12 +250,13 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
                 <option value="punten" disabled={!punten.length}>Op muziekpunten{punten.length ? '' : ' (geen gevonden)'}</option>
               </select></div>
             <div className="grp"><label className="lbl" htmlFor="zm">Zoom</label><div style={{ width: 190 }}><ProcentRange id="zm" min={25} max={800} step={5} vrijMin={10} vrijMax={1000} label="Zoom" value={(pps / fitPps) * 100} onChange={(v) => setPps(Math.max(1, (fitPps * v) / 100))} /></div></div>
+            <div className="grp"><button className="btn sm tonal icon-l" onClick={() => opmerkingBij(stand.current)} title="Opmerking op de afspeelpositie (of C met je muis op de tijdlijn)"><Icon naam="edit" size={16} />Opmerking</button></div>
             <div className="grp">
               <button className={`btn sm icon-l ${loop?.aan ? '' : 'tonal'}`} onClick={() => setLoop((l) => (l ? { ...l, aan: !l.aan } : { a: stand.current, b: Math.min(dur, stand.current + 8), aan: true }))} aria-pressed={!!loop?.aan}><Icon naam="loop" size={16} />Loop {loop?.aan ? 'aan' : 'uit'}</button>
               {loop && <button className="ibtn sm" aria-label="Loop wissen" title="Loop wissen" onClick={() => setLoop(null)}><Icon naam="close" size={18} /></button>}
             </div>
           </div>
-          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} onHover={(t) => { hoverT.current = t }} loop={loop}
+          {song && <Timeline items={items} poses={data.poses} song={song} dur={dur} pps={pps} snap={snap} selected={sel} maxEinde={maxE} punten={punten} markers={routine.markers} onMarkers={(m) => setRoutine((r) => ({ ...r, markers: m }))} comments={routine.comments} onComments={(c) => setRoutine((r) => ({ ...r, comments: c }))} onCommentOpen={(id) => setOpm(routine.comments?.find((c) => c.id === id) ?? null)} startScroll={routine.weergave?.scroll} onScrollT={(s) => { scrollT.current = s; plan() }} naarStart={naarStart} onHover={(t) => { hoverT.current = t }} loop={loop}
             getTime={() => (player ? player.time : stand.current)} playing={() => !!player?.playing}
             onChange={setItems} onSelect={setSel} onSeek={seekEnSpeel} onLoop={setLoop} onDropPose={toevoegen} />}
           {selItem && <Inspector item={selItem} items={items} dur={dur} poses={data.poses} onItems={setItems} onDup={() => dupliceer(selItem.id)} onDel={() => verwijder(selItem.id)} />}
@@ -231,23 +267,26 @@ export function Editor({ routineId, nav }: { routineId: string; nav: Nav }) {
               <div className="table-wrap"><table className="t"><thead><tr><th>#</th><th>Tijd</th><th>Duur</th><th>Pose</th><th>Notitie</th></tr></thead><tbody>
                 {items.map((i, n) => { const p = data.poses.find((x) => x.id === i.poseId); return (
                   <tr key={i.id} className={`klik ${sel === i.id ? 'actief' : ''}`} onClick={() => { setSel(i.id); seek(i.start) }}>
-                    <td>{n + 1}</td><td>{fmt(i.start, true)}</td><td>{i.duur.toFixed(1)} s</td><td><strong>{poseLabel(p)}</strong>{p?.type === 'transitie' && <span className="tag neutraal" style={{ marginLeft: 8 }}>transitie</span>}</td><td className="muted">{itemNotitie(i, p)}</td></tr>) })}
+                    <td>{n + 1}</td><td>{fmt(i.start, true)}</td><td>{i.duur.toFixed(1)} s</td><td><strong>{poseLabel(p, data.poses)}</strong>{p?.type === 'transitie' && <span className="tag neutraal" style={{ marginLeft: 8 }}>flow</span>}</td><td className="muted">{itemNotitie(i, p)}</td></tr>) })}
               </tbody></table></div>)}
           </section>
         </div>
 
-        <aside className="card lib-panel" aria-label="Poses en transities">
+        <aside className="card lib-panel" aria-label="Poses en flows">
           <div className="card-head" style={{ marginBottom: 12 }}><h2>Poses</h2></div>
           <div className="stack" style={{ gap: 10 }}><PoseFilters f={filter} onChange={setFilter} compact /></div>
           <div className="paneel">
             {lijst.map((p) => (
               <div key={p.id} className={`lib-item ${p.type === 'transitie' ? 'trans' : ''}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/pose-id', p.id)}>
-                <span className="kleurstip" style={{ ['--c' as string]: p.kleur, margin: 0 }} /><span className="naam">{poseLabel(p)}</span><span className="dur">{p.standaardDuur}s</span>
-                <button className="ibtn tonal sm" aria-label={`${poseLabel(p)} toevoegen op afspeelpositie`} title="Toevoegen op afspeelpositie" onClick={() => toevoegen(p.id, fit(items, stand.current, p.standaardDuur, dur) ?? stand.current)}><Icon naam="plus" size={18} /></button>
+                <LibFoto p={p} /><span className="kleurstip" style={{ ['--c' as string]: p.kleur, margin: 0 }} /><span className="naam">{poseLabel(p, data.poses)}</span>
+                <button className="ibtn tonal sm" aria-label={`${poseLabel(p, data.poses)} toevoegen op afspeelpositie`} title="Toevoegen op afspeelpositie" onClick={() => toevoegen(p.id, fit(items, stand.current, p.standaardDuur, dur) ?? stand.current)}><Icon naam="plus" size={18} /></button>
               </div>))}
           </div>
         </aside>
       </div>
+      {opm && <OpmerkingDialoog key={opm.id} start={opm} bestaand={!!routine.comments?.some((c) => c.id === opm.id)} onSluit={() => setOpm(null)}
+        onOpslaan={(o) => { setRoutine((r) => { const l = r.comments ?? []; const nieuw = l.some((c) => c.id === o.id) ? l.map((c) => (c.id === o.id ? o : c)) : [...l, o]; return { ...r, comments: nieuw.sort((a, b) => a.t - b.t) } }); setOpm(null) }}
+        onWis={() => { setRoutine((r) => ({ ...r, comments: (r.comments ?? []).filter((c) => c.id !== opm.id) })); setOpm(null) }} />}
     </div>
   )
 }
@@ -275,7 +314,7 @@ function Inspector({ item, items, dur, poses, onItems, onDup, onDel }: { item: I
         </div>
       <div className="row top">
         <div className="field" style={{ flex: '1 1 220px' }}><label className="lbl" htmlFor="ip">Pose</label>
-          <select id="ip" value={item.poseId} onChange={(e) => set({ poseId: e.target.value })}>{poses.map((p) => <option key={p.id} value={p.id}>{poseLabel(p)}</option>)}</select></div>
+          <select id="ip" value={item.poseId} onChange={(e) => set({ poseId: e.target.value })}>{poses.map((p) => <option key={p.id} value={p.id}>{poseLabel(p, poses)}</option>)}</select></div>
         <div className="field" style={{ width: 120 }}><label className="lbl" htmlFor="is">Start (m:ss)</label>
           <input id="is" key={item.start.toFixed(2)} defaultValue={fmt(item.start, true)}
             onBlur={(e) => { const n = parseTime(e.target.value); if (n !== null) onItems(moveItem(items, item.id, n, dur)); else e.target.value = fmt(item.start, true) }} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></div>
@@ -286,4 +325,24 @@ function Inspector({ item, items, dur, poses, onItems, onDup, onDel }: { item: I
         <textarea id="in" value={item.notitie ?? ''} placeholder={pose?.notitie || 'Cue voor dit blok'} onChange={(e) => set({ notitie: e.target.value || undefined })} /></div>
     </section>
   )
+}
+
+function OpmerkingDialoog({ start, bestaand, onOpslaan, onWis, onSluit }: { start: Opmerking; bestaand: boolean; onOpslaan: (o: Opmerking) => void; onWis: () => void; onSluit: () => void }) {
+  const [tekst, setTekst] = useState(start.tekst)
+  const opslaan = () => { if (tekst.trim()) onOpslaan({ ...start, tekst: tekst.trim() }); else if (bestaand) onWis(); else onSluit() }
+  return (
+    <Dialog titel={bestaand ? 'Opmerking bewerken' : 'Nieuwe opmerking'} label="Opmerking" onSluit={onSluit}
+      acties={<>{bestaand && <button className="btn text" onClick={onWis}><Icon naam="trash" size={18} />Verwijderen</button>}<span className="spacer" /><button className="btn text" onClick={onSluit}>Annuleren</button><button className="btn" onClick={opslaan}>Opslaan</button></>}>
+      <p className="muted small">Op {fmt(start.t, true)}. Bijvoorbeeld: hoe je een overgang inzet of waar je op moet letten.</p>
+      <div className="field"><label className="lbl" htmlFor="opm">Opmerking</label><textarea id="opm" data-autofocus value={tekst} onChange={(e) => setTekst(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) opslaan() }} /></div>
+    </Dialog>
+  )
+}
+
+/** Afbeelding naast een pose in het bibliotheekpaneel; bij een flow de foto van de beginpose. */
+function LibFoto({ p }: { p: Pose }) {
+  const { data, storage } = useApp()
+  const foto = p.foto ?? (p.type === 'transitie' ? data.poses.find((x) => x.id === p.van)?.foto : undefined)
+  const url = useFotoUrl(storage, foto)
+  return url ? <img className="lib-foto" src={url} alt="" draggable={false} /> : null
 }

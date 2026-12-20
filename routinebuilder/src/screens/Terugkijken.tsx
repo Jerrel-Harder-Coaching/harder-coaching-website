@@ -65,7 +65,7 @@ export function Terugkijken({ runId, nav }: { runId: string; nav: Nav }) {
           <div className="card"><div className="table-wrap"><table className="t"><thead><tr><th>#</th><th>Tijd</th><th>Pose</th></tr></thead><tbody>
             {[...versie.items].sort((a, b) => a.start - b.start).map((i, n) => (
               <tr key={i.id} className={`klik ${sel === i.id ? 'actief' : ''}`} onClick={() => { setSel(i.id); seekLied(i.start) }}>
-                <td>{n + 1}</td><td>{fmt(i.start, true)}</td><td>{poseLabel(data.poses.find((p) => p.id === i.poseId))}{run.zwakkeItems.includes(i.id) && <span className="badge slecht" style={{ marginLeft: 8 }}>zit nog niet</span>}</td></tr>))}
+                <td>{n + 1}</td><td>{fmt(i.start, true)}</td><td>{poseLabel(data.poses.find((p) => p.id === i.poseId), data.poses)}{run.zwakkeItems.includes(i.id) && <span className="badge slecht" style={{ marginLeft: 8 }}>zit nog niet</span>}</td></tr>))}
           </tbody></table></div></div>
         </div>
       </div>

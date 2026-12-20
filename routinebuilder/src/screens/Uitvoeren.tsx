@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { drawPeaks } from '../components/drawPeaks'
 import type { Nav } from '../App'
 import { RunLog } from '../components/RunLog'
 import { Oefenmotor, type Fase } from '../audio/oefenmotor'
 import { Opnemer } from '../lib/recorder'
-import type { Run } from '../model/types'
+import type { Run, Song } from '../model/types'
 import { useFotoUrl } from '../lib/foto'
 import { fmt } from '../lib/format'
 import { actieveVersie } from '../lib/routines'
@@ -115,11 +116,21 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   const vlg = volgende(items, t)
   const vlgPose = data.poses.find((p) => p.id === vlg.item?.poseId)
   const fotoUrl = useFotoUrl(storage, vlgPose?.foto)
-  const nuUrl = useFotoUrl(storage, nuPose?.type === 'transitie' ? nuPose.foto : undefined)
+  // Afbeelding van wat je nu doet: bij een pose de foto, bij een flow de gif of de begin- en eindpose
+  const nuFlow = nuPose?.type === 'transitie'
+  const vanPose = nuFlow ? data.poses.find((p) => p.id === nuPose?.van) : undefined
+  const naarPose = nuFlow ? data.poses.find((p) => p.id === nuPose?.naar) : undefined
+  const nuFoto = useFotoUrl(storage, nuFlow ? undefined : nuPose?.foto)
+  const nuGif = useFotoUrl(storage, nuFlow ? nuPose?.foto : undefined)
+  const vanUrl = useFotoUrl(storage, vanPose?.foto)
+  const naarUrl = useFotoUrl(storage, naarPose?.foto)
   const tot = nu ? einde(nu) - t : vlg.in
   const notitie = nu ? (nu.notitie ?? nuPose?.notitie ?? '') : ''
   const eind = items.length ? Math.max(...items.map(einde)) : 1
+  // Eigen opmerkingen verschijnen vlak voor hun moment en blijven even staan
+  const opmerkingen = (routine?.comments ?? []).filter((c) => t >= c.t - 4 && t <= c.t + 2)
   const dur = player?.dur ?? 1
+  const totaal = Math.max(dur, eind, 1) // breedte van de muziektijdlijn
 
   if (!routine || !versie || !song) return <div className="uitvoer"><div className="card"><p>Routine of liedje niet gevonden.</p><button className="btn" onClick={sluit}>Sluiten</button></div></div>
 
@@ -128,7 +139,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
       <div className="u-top">
         <span className="eyebrow">{routine.naam} · {versie.naam}</span>
         <span className="spacer" />
-        <InfoKnop donker titel="Oefenen"><p>Het liedje start na de aftelling. Je ziet welke pose nu is en welke straks komt, met de bijbehorende cues. Een korte toon geeft het moment aan waarop een pose of transitie begint.</p>
+        <InfoKnop donker titel="Oefenen"><p>Het liedje start na de aftelling. Je ziet welke pose nu is en welke straks komt, met de bijbehorende cues. Een korte toon geeft het moment aan waarop een pose of flow begint.</p>
           <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> pauze of verder</li><li><kbd>←</kbd> <kbd>→</kbd> 5 s terug of vooruit (met <kbd>Shift</kbd> naar het vorige of volgende blok)</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van een loop, <kbd>L</kbd> zet de loop aan of uit</li><li><kbd>[</kbd> en <kbd>]</kbd> maken het tempo langzamer of sneller</li><li><kbd>M</kbd> zet de geluidjes aan of uit</li><li><kbd>Esc</kbd> stopt</li></ul>
           <p>Aan het eind kun je beoordelen hoe het ging. Dat komt in je oefenlog.</p></InfoKnop>
         <button className="btn outlined on-dark sm icon-l" onClick={() => m?.stop()}><Icon naam="stop" size={14} />Stoppen (Esc)</button>
@@ -145,31 +156,47 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
 
       <div className="u-midden">
         <div className="u-nu">
-          <div className="eyebrow" style={{ color: 'var(--accent-on-dark)' }}>{nu ? (nuPose?.type === 'transitie' ? 'Transitie' : 'Nu') : 'Wacht'}</div>
-          <div className="u-pose">{nu ? poseLabel(nuPose) : vlg.item ? '—' : 'Klaar'}</div>
-          {nuUrl && <img src={nuUrl} alt="" className="u-gif" />}
-          {notitie && <div className="u-notitie">{notitie}</div>}
-          <div className="u-count" aria-label="Tijd tot de volgende wissel">{isFinite(tot) ? tot.toFixed(1) : ''}<span>{isFinite(tot) ? ' s' : ''}</span></div>
+          {(nuFoto || nuGif || vanUrl || naarUrl) && (
+            <div className="u-beeld" aria-hidden>
+              {nuFoto && <img src={nuFoto} alt="" />}
+              {nuGif && <img src={nuGif} alt="" />}
+              {!nuGif && nuFlow && vanUrl && <img src={vanUrl} alt="" />}
+              {!nuGif && nuFlow && vanUrl && naarUrl && <span className="u-pijl"><Icon naam="next" size={28} /></span>}
+              {!nuGif && nuFlow && naarUrl && <img src={naarUrl} alt="" />}
+            </div>
+          )}
+          <div className="u-tekst">
+            <div className="eyebrow" style={{ color: 'var(--accent-on-dark)' }}>{nu ? (nuFlow ? 'Flow' : 'Nu') : 'Wacht'}</div>
+            <div className="u-pose">{nu ? poseLabel(nuPose, data.poses) : vlg.item ? '—' : 'Klaar'}</div>
+            {notitie && <div className="u-notitie">{notitie}</div>}
+            {opmerkingen.map((c) => <div key={c.id} className="u-notitie u-opm">{c.tekst}</div>)}
+            <div className="u-count" aria-label="Tijd tot de volgende wissel">{isFinite(tot) ? tot.toFixed(1) : ''}<span>{isFinite(tot) ? ' s' : ''}</span></div>
+          </div>
         </div>
         <div className="u-volgende">
           <div className="eyebrow">Straks</div>
           {vlg.item ? (<>
             {fotoUrl && <img src={fotoUrl} alt="" className="u-foto" />}
-            <div className="u-vlgnaam">{poseLabel(vlgPose)}</div>
+            <div className="u-vlgnaam">{poseLabel(vlgPose, data.poses)}</div>
             <div style={{ color: 'var(--on-inverse-var)' }}>over {vlg.in.toFixed(1)} s</div>
           </>) : <div className="u-vlgnaam">Einde routine</div>}
         </div>
       </div>
 
-      <div className="u-balk" role="group" aria-label="Blokken en voortgang" onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect(); m?.seek(((e.clientX - r.left) / r.width) * eind)
+      <div className="u-tl" role="group" aria-label="Muziek en blokken" onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect(); m?.seek(((e.clientX - r.left) / r.width) * totaal)
       }}>
-        {[...items].sort((a, b) => a.start - b.start).map((i) => {
-          const p = data.poses.find((x) => x.id === i.poseId)
-          return <div key={i.id} className={`u-blok ${i.id === nu?.id ? 'nu' : ''} ${p?.type === 'transitie' ? 'trans' : ''}`} style={{ left: `${(i.start / eind) * 100}%`, width: `${(i.duur / eind) * 100}%`, ['--c' as string]: p?.kleur }} title={poseLabel(p)}>{poseLabel(p)}</div>
-        })}
-        <div className="u-voortgang" style={{ left: `${Math.min(100, (t / eind) * 100)}%` }} />
-        {m?.loop && <div className="u-loopbalk" style={{ left: `${(m.loop.a / eind) * 100}%`, width: `${((m.loop.b - m.loop.a) / eind) * 100}%`, opacity: m.loop.aan ? 1 : 0.4 }} />}
+        <UGolf song={song} />
+        <div className="u-gespeeld" style={{ width: `${Math.min(100, (t / totaal) * 100)}%` }} />
+        {m?.loop && <div className="u-loopbalk" style={{ left: `${(m.loop.a / totaal) * 100}%`, width: `${((m.loop.b - m.loop.a) / totaal) * 100}%`, opacity: m.loop.aan ? 1 : 0.4 }} />}
+        <div className="u-baan">
+          {[...items].sort((a, b) => a.start - b.start).map((i) => {
+            const p = data.poses.find((x) => x.id === i.poseId)
+            return <div key={i.id} className={`u-blok ${i.id === nu?.id ? 'nu' : ''} ${p?.type === 'transitie' ? 'trans' : ''}`} style={{ left: `${(i.start / totaal) * 100}%`, width: `${(i.duur / totaal) * 100}%`, ['--c' as string]: p?.kleur }} title={poseLabel(p, data.poses)}>{poseLabel(p, data.poses)}</div>
+          })}
+        </div>
+        {(routine.comments ?? []).map((c) => <div key={c.id} className="u-opmlijn" style={{ left: `${(c.t / totaal) * 100}%` }} title={c.tekst} />)}
+        <div className="u-voortgang" style={{ left: `${Math.min(100, (t / totaal) * 100)}%` }} />
       </div>
       <div className="u-tijd">{fmt(t, true)} / {fmt(dur)}{fase === 'stil' ? ' · gepauzeerd' : ''}</div>
 
@@ -190,7 +217,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
           <div className="seg on-dark" role="group" aria-label="Tempo">{TEMPOS.map((t) => <button key={t} aria-pressed={Math.abs((m?.tempo ?? tempo) - t) < 0.01} onClick={() => zetTempo(t)}>{Math.round(t * 100)}%</button>)}</div>
         </div>
         <div className="grp dark">
-          <Switch checked={geluid.transitie} onChange={(v) => bewaarGeluid({ ...geluid, transitie: v })}>Toon transitie</Switch>
+          <Switch checked={geluid.transitie} onChange={(v) => bewaarGeluid({ ...geluid, transitie: v })}>Toon flow</Switch>
           <Switch checked={geluid.pose} onChange={(v) => bewaarGeluid({ ...geluid, pose: v })}>Toon pose</Switch>
           <Icon naam="volume" size={20} /><div style={{ width: 110 }} className="dark"><Range min={0} max={1} step={0.05} value={geluid.volume} label="Volume geluidjes" onChange={(v) => bewaarGeluid({ ...geluid, volume: v })} /></div>
         </div>
@@ -202,4 +229,17 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
       {klaar && <RunLog routineId={routineId} versieId={versie.id} opname={opname} onSluit={sluit} />}
     </div>
   )
+}
+
+/** Geluidsgolf van het getrimde liedje, over de volle breedte. */
+function UGolf({ song }: { song: Song }) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  const teken = () => { if (cv.current) drawPeaks(cv.current, song.peaks, song.duur, song.trim.start, song.trim.eind, 'rgba(255,255,255,.38)') }
+  useLayoutEffect(() => {
+    teken()
+    const ro = new ResizeObserver(teken)
+    ro.observe(cv.current!)
+    return () => ro.disconnect()
+  }, [song.peaks, song.trim.start, song.trim.eind]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <canvas ref={cv} className="u-golf" />
 }

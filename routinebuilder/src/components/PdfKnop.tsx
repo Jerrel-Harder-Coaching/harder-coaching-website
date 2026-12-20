@@ -39,7 +39,7 @@ export function PdfKnop({ routine }: { routine: Routine }) {
       for (const i of [...v.items].sort((a, b) => a.start - b.start)) {
         const p = data.poses.find((x) => x.id === i.poseId)
         const fotoBlob = p?.foto ? await storage.readFile(`foto/${p.foto}`) : null
-        rijen.push({ nr: nr++, tijd: fmt(i.start, true), duur: `${i.duur.toFixed(1)} s`, pose: poseLabel(p), notitie: i.notitie ?? p?.notitie ?? '', startS: i.start, duurS: i.duur, transitie: p?.type === 'transitie', kleur: p?.kleur, foto: fotoBlob ? (/\.gif$/i.test(p!.foto!) ? await stillDataUrl(fotoBlob) : await blobNaarDataUrl(fotoBlob)) : undefined })
+        rijen.push({ nr: nr++, tijd: fmt(i.start, true), duur: `${i.duur.toFixed(1)} s`, pose: poseLabel(p, data.poses), notitie: i.notitie ?? p?.notitie ?? '', startS: i.start, duurS: i.duur, transitie: p?.type === 'transitie', kleur: p?.kleur, foto: fotoBlob ? (/\.gif$/i.test(p!.foto!) ? await stillDataUrl(fotoBlob) : await blobNaarDataUrl(fotoBlob)) : undefined })
       }
       const { bouwPdf } = await import('../lib/pdf')
       const lied = data.songs.find((s) => s.id === routine.liedId)

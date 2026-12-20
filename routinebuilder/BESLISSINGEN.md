@@ -13,8 +13,11 @@ Keuzes die niet (volledig) in de bouwopdracht stonden, en waarom.
 - Peaks (1000 waarden) staan in `liedjes.json` bij het liedje.
 - Een liedje uit de lijst halen laat het audiobestand in `liedjes/` staan (het origineel wordt nooit aangeraakt). Verwijderen wordt geweigerd zolang een routine het gebruikt.
 - Foto's worden altijd als jpg opgeslagen (max 800 px, kwaliteit 0,85).
-- Opslaan van een pose kan met naam, tag of foto. Voor transities telt ook de beschrijving.
-- Transities worden in het zijpaneel van de tijdlijn niet weggefilterd door de core/richting-filters (ze hebben die tags niet).
+- Opslaan van een pose kan met naam, tag of foto. Een flow heeft altijd een begin- en een eindpose nodig.
+- Flows worden in het zijpaneel van de tijdlijn niet weggefilterd door de core/richting-filters (ze hebben die tags niet).
+- Een transitie op zichzelf zegt niets, dus die heet nu een flow: twee poses met een transitie ertussen. Intern blijft het type `transitie` (met `van` en `naar`), zodat bestaande data blijft werken. De naam is standaard "A → B" en volgt hernoemde poses. Eigen aanwijzingen over hoe je een overgang inzet zijn losse opmerkingen op de tijdlijn (toets C), geen flow.
+- De standaardduur van een pose is geen invoerveld meer; de lengte van een blok bepaal je op de tijdlijn. Het veld blijft intern als beginlengte.
+- Elke routine onthoudt zijn zoom en scrollpositie in de Editor (`weergave`).
 
 ## Tijdlijn
 - Blokken die niet passen op de gewenste plek schuiven naar de dichtstbijzijnde vrije plek; een nieuw blok wordt korter gemaakt als er te weinig ruimte is. Er is geen undo.

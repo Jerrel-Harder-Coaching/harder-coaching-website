@@ -30,7 +30,7 @@ test('liedje, routine, poses, oefenen en oefenlog', async ({ page }) => {
 
   // Poses op de tijdlijn
   await page.getByRole('button', { name: 'Front Double Biceps toevoegen op afspeelpositie' }).click()
-  await page.getByRole('button', { name: 'Kwartslag draai toevoegen op afspeelpositie' }).click()
+  await page.getByRole('button', { name: 'Front Relaxed → Quarter Turn toevoegen op afspeelpositie' }).click()
   await page.getByRole('button', { name: 'Side Chest toevoegen op afspeelpositie' }).click()
   await expect(page.getByTestId('blok')).toHaveCount(3)
   await expect(page.getByText('totaal')).toBeVisible()

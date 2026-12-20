@@ -73,7 +73,7 @@ export function bouwPdf(d: PdfInput): jsPDF {
   }
   kaart(0, 'DUUR', d.totaal, d.maxDuur ? `max ${d.maxDuur}` : undefined, d.teLang ? [176, 0, 32] : DONKER)
   kaart(1, 'POSES', String(d.aantalPoses))
-  kaart(2, 'TRANSITIES', String(d.aantalTransities))
+  kaart(2, 'FLOWS', String(d.aantalTransities))
   kaart(3, 'LIEDJE', d.lied)
 
   // Overzichtsbalk: de routine in één blik

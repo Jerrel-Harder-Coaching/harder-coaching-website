@@ -9,7 +9,7 @@ Webapp voor bodybuilders om posing-routines op muziek te plannen, te oefenen en 
 
 ## Functies
 
-Liedjes (bijsnijden, fades, BPM, export als wav/mp3) · poses en transities (core 1 t/m 5, richting, foto) · routines met versies en maximale duur · tijdlijn met slepen, snap (ook op de tel) en loop · uitvoerscherm met startaftelling, loop met pauze en pieptoon, tempo 50-100% en geluidjes · oefenlog · opnemen en synchroon terugkijken · PDF-export.
+Liedjes (bijsnijden, fades, BPM, export als wav/mp3) · poses en flows (core 1 t/m 5, richting, foto; een flow is pose A naar pose B met de beweging ertussen) · routines met versies en maximale duur · tijdlijn met slepen, snap (ook op de tel) en loop · uitvoerscherm met startaftelling, loop met pauze en pieptoon, tempo 50-100% en geluidjes · oefenlog · opnemen en synchroon terugkijken · PDF-export.
 
 ## Lokaal draaien
 
@@ -47,7 +47,7 @@ Handmatig kan ook: bouw de app en kopieer `routinebuilder/dist/` naar `dist/rout
 ```
 <gekozen map>/
   config.json        instellingen en schema-versie
-  poses.json         bibliotheek met poses en transities
+  poses.json         bibliotheek met poses en flows
   liedjes.json       metadata van liedjes (naam, bestand, bpm, trim, fades, peaks)
   routines/<id>.json één bestand per routine, inclusief versies
   oefenlog.json      alle oefenruns

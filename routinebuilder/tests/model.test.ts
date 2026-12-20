@@ -14,7 +14,12 @@ describe('poseLabel', () => {
   })
   it('naamloos', () => {
     expect(poseLabel({ type: 'pose' })).toBe('Naamloos')
-    expect(poseLabel({ naam: '  ', type: 'transitie' })).toBe('Transitie')
+    expect(poseLabel({ naam: '  ', type: 'transitie' })).toBe('Flow')
+  })
+  it('flow heet na de twee poses', () => {
+    const alle = [{ id: 'a', naam: 'Front Relaxed', type: 'pose' as const }, { id: 'b', naam: 'Quarter Turn', type: 'pose' as const }]
+    expect(poseLabel({ type: 'transitie', van: 'a', naar: 'b' }, alle)).toBe('Front Relaxed → Quarter Turn')
+    expect(poseLabel({ type: 'transitie', naam: 'Draai', van: 'a', naar: 'b' }, alle)).toBe('Draai')
   })
 })
 

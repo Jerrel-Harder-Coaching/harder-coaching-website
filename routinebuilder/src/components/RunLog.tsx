@@ -38,7 +38,7 @@ export function RunLog({ routineId, versieId, opname, onSluit }: { routineId: st
       <div style={{ maxHeight: 240, overflow: 'auto', margin: '0 0 16px', border: '1px solid var(--outline-var)', borderRadius: 'var(--r-sm)', padding: '4px 12px' }}>
         {[...versie.items].sort((x, y) => x.start - y.start).map((i, n) => (
           <div key={i.id} className="row" style={{ justifyContent: 'space-between' }}>
-            <Check checked={zwak.has(i.id)} onChange={() => wissel(i.id)}>{n + 1}. {poseLabel(data.poses.find((p) => p.id === i.poseId))}</Check>
+            <Check checked={zwak.has(i.id)} onChange={() => wissel(i.id)}>{n + 1}. {poseLabel(data.poses.find((p) => p.id === i.poseId), data.poses)}</Check>
             <span className="muted small">{fmt(i.start, true)}</span>
           </div>
         ))}

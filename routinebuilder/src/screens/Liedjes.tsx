@@ -147,7 +147,7 @@ function SongDetail({ song, onGone }: { song: Song; nav: Nav; onGone: () => void
       </div>
       <div className="card">
         <div className="card-head"><h2>Muziekpunten</h2>
-          <InfoKnop titel="Muziekpunten"><p>De app zoekt zelf naar momenten waarop de muziek plotseling harder of scherper wordt: een klap, een nieuwe maat, een drop. Dat zijn goede momenten om een pose of transitie te laten beginnen.</p>
+          <InfoKnop titel="Muziekpunten"><p>De app zoekt zelf naar momenten waarop de muziek plotseling harder of scherper wordt: een klap, een nieuwe maat, een drop. Dat zijn goede momenten om een pose of flow te laten beginnen.</p>
             <ul><li>Je ziet ze als gele streepjes in de golf hierboven en in de tijdlijn van je routine.</li><li>Met <strong>Gevoeligheid</strong> bepaal je hoeveel punten je ziet. Hoger = meer punten, ook zachtere.</li><li>Kies in de routine bij Snap de optie <em>Op muziekpunten</em>: blokken klikken dan automatisch vast op het dichtstbijzijnde punt.</li><li>Is het resultaat niet goed? Zet de gevoeligheid lager of zoek opnieuw.</li></ul></InfoKnop></div>
         {zoekt ? <p><Spinner tekst="Muziekpunten zoeken…" /></p> : (
           <div className="row top">

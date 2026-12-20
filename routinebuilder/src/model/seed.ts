@@ -20,8 +20,8 @@ export function seedPoses(): Pose[] {
     v('seed-vac', 'Vacuum', 'voorkant', { groep: 'klassiek', standaardDuur: 4 }),
     v('seed-cr', 'Crab', 'voorkant', { groep: 'vrij', standaardDuur: 3 }),
     v('seed-ab', 'Arm Flex', 'voorkant', { groep: 'vrij', standaardDuur: 3 }),
-    { id: 'seed-t-draai', type: 'transitie', groep: 'transitie', naam: 'Kwartslag draai', standaardDuur: 2, notitie: 'Draai soepel een kwartslag naar rechts, houd spanning in de core.' },
-    { id: 'seed-t-vloei', type: 'transitie', groep: 'transitie', naam: 'Vloeiende overgang', standaardDuur: 2, notitie: 'Laat de armen vloeiend zakken en kom direct in de volgende pose.' },
-    { id: 'seed-t-pas', type: 'transitie', groep: 'transitie', naam: 'Pas naar voren', standaardDuur: 1.5, notitie: 'Een kleine pas, voeten onder je heupen, blik vooruit.' },
+    { id: 'seed-t-draai', type: 'transitie', groep: 'transitie', van: 'seed-fr', naar: 'seed-qt', standaardDuur: 6, notitie: 'Draai soepel een kwartslag naar rechts, houd spanning in de core.' },
+    { id: 'seed-t-vloei', type: 'transitie', groep: 'transitie', van: 'seed-fdb', naar: 'seed-fls', standaardDuur: 6, notitie: 'Laat de armen vloeiend zakken en kom direct in de volgende pose.' },
+    { id: 'seed-t-pas', type: 'transitie', groep: 'transitie', van: 'seed-qt', naar: 'seed-rr', standaardDuur: 6, notitie: 'Een kleine pas, voeten onder je heupen, blik vooruit.' },
   ]
 }

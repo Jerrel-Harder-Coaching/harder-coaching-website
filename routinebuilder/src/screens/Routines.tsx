@@ -37,7 +37,7 @@ export function Routines({ nav }: { nav: Nav }) {
   return (
     <div>
       <PageHead titel="Routines" info={{ titel: 'Routines', children: <>
-        <p>Een routine is een reeks poses en transities op een liedje. Hier maak je ze en open je ze om te bewerken of te oefenen.</p>
+        <p>Een routine is een reeks poses en flows op een liedje. Hier maak je ze en open je ze om te bewerken of te oefenen.</p>
         <ul><li>Je hebt eerst een liedje nodig (tabblad <strong>Liedjes</strong>).</li><li>Open een routine om blokken op de tijdlijn te zetten.</li><li>Met <strong>Oefenen</strong> speel je de routine af, met aftelling, cues en geluidjes.</li><li>De <strong>PDF</strong> geeft een overzicht dat je kunt uitprinten of delen.</li></ul></> }}>
         <button className="btn icon-l" disabled={!data.songs.length} onClick={() => setNieuw(true)}><Icon naam="plus" size={20} />Nieuwe routine</button>
       </PageHead>
@@ -46,7 +46,7 @@ export function Routines({ nav }: { nav: Nav }) {
           Een routine hoort bij een liedje. Voeg eerst een liedje toe, dan kun je je routine maken en poses op de muziek zetten.</EmptyState></div>
       ) : data.routines.length === 0 ? (
         <div className="card"><EmptyState icoon="routines" titel="Nog geen routines" actie={<button className="btn icon-l" onClick={() => setNieuw(true)}><Icon naam="plus" size={20} />Nieuwe routine</button>}>
-          Maak je eerste routine en zet poses en transities op de muziek.</EmptyState></div>
+          Maak je eerste routine en zet poses en flows op de muziek.</EmptyState></div>
       ) : (
         <div className="grid-cards">
           {data.routines.map((r) => {

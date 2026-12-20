@@ -31,6 +31,8 @@ export interface Pose {
   standaardDuur: number
   notitie: string
   foto?: string // bestandsnaam in foto/
+  van?: string // alleen bij een flow (type 'transitie'): id van de pose waar je mee begint
+  naar?: string // alleen bij een flow: id van de pose waar je in eindigt
 }
 
 export interface Item {
@@ -48,6 +50,8 @@ export interface Versie {
   gemaakt: string
 }
 
+export interface Opmerking { id: string; t: number; tekst: string } // eigen opmerking op de tijdlijn, t in seconden vanaf het getrimde begin
+
 export interface Routine {
   id: string
   schemaVersion: number
@@ -55,6 +59,8 @@ export interface Routine {
   liedId: string
   maxDuur?: number
   markers?: number[] // eigen markers op de tijdlijn (seconden vanaf het getrimde begin), geldt voor alle versies
+  comments?: Opmerking[] // opmerkingen op de tijdlijn, bijvoorbeeld hoe je een overgang inzet
+  weergave?: { zoom: number; scroll: number } // laatste zoom (% van het hele liedje) en scrollpositie (seconden) in de Editor
   versies: Versie[]
   actieveVersieId: string
 }

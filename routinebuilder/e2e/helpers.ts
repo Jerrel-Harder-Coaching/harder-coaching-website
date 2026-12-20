@@ -20,5 +20,5 @@ export async function maakRoutine(page: Page) {
   await page.getByRole('button', { name: 'Nieuwe routine' }).first().click()
   await page.getByLabel('Naam', { exact: true }).fill('Rooktest')
   await page.getByRole('button', { name: 'Aanmaken' }).click()
-  for (const p of ['Front Double Biceps', 'Kwartslag draai', 'Side Chest']) await page.getByRole('button', { name: `${p} toevoegen op afspeelpositie` }).click()
+  for (const p of ['Front Double Biceps', 'Front Relaxed → Quarter Turn', 'Side Chest']) await page.getByRole('button', { name: `${p} toevoegen op afspeelpositie` }).click()
 }

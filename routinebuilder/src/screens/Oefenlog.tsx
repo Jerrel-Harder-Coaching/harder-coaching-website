@@ -22,7 +22,7 @@ export function Oefenlog({ nav }: { nav: Nav }) {
   const versie = routine.versies.find((v) => v.id === vid) ?? actieveVersie(routine)
   const runs = data.runs.filter((r) => r.routineId === routine.id).sort((a, b) => b.datum.localeCompare(a.datum))
   const runsVersie = runs.filter((r) => r.versieId === versie.id).length
-  const zwak = zwakkeBlokken(runs, versie.id).map((z) => { const i = versie.items.find((x) => x.id === z.itemId); return i ? { ...z, naam: poseLabel(data.poses.find((p) => p.id === i.poseId)), tijd: fmt(i.start) } : null }).filter((x): x is NonNullable<typeof x> => !!x)
+  const zwak = zwakkeBlokken(runs, versie.id).map((z) => { const i = versie.items.find((x) => x.id === z.itemId); return i ? { ...z, naam: poseLabel(data.poses.find((p) => p.id === i.poseId), data.poses), tijd: fmt(i.start) } : null }).filter((x): x is NonNullable<typeof x> => !!x)
 
   return (
     <div>
