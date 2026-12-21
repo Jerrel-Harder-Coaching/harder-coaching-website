@@ -19,6 +19,11 @@ export class Oefenmotor {
   onKlaar?: () => void
   /** Tijdstip (performance.now) waarop het liedje voor het eerst startte, voor de opname-synchronisatie. */
   liedStartMs = 0
+  /** Waar het liedje begint na de aftelling (seconden); kies je tijdens het aftellen een ander blok, dan start het daar. */
+  startVanaf = 0
+  /** De aftelling of loop-pauze staat stil. */
+  wachtStil = false
+  private wachtRest = 0
 
   private events: Toon[]
   private doorTot = -0.001
@@ -41,12 +46,12 @@ export class Oefenmotor {
     void getCtx().resume()
     this.player.pause(); this.player.time = 0
     this.player.rate = this.tempo
-    this.beginWacht('aftellen', this.startAftelling, () => this.speel(0))
+    this.beginWacht('aftellen', this.startAftelling, () => this.speel(this.startVanaf))
   }
 
   private wacht: (() => void) | null = null
   private beginWacht(fase: 'aftellen' | 'pauze', duur: number, daarna: () => void) {
-    this.fase = fase; this.faseStart = performance.now(); this.faseDuur = duur; this.rest = duur; this.wacht = daarna
+    this.fase = fase; this.faseStart = performance.now(); this.faseDuur = duur; this.rest = duur; this.wacht = daarna; this.wachtStil = false
     this.stopToon()
     const ctx = getCtx(), nu = ctx.currentTime
     for (const t of pauzePiepjes(duur)) this.toon(nu + t, TOON.piep, 0.12)
@@ -65,6 +70,7 @@ export class Oefenmotor {
 
   private tick() {
     if (this.fase === 'aftellen' || this.fase === 'pauze') {
+      if (this.wachtStil) return
       this.rest = Math.max(0, this.faseDuur - (performance.now() - this.faseStart) / 1000)
       if (this.rest <= 0 && this.wacht) { const w = this.wacht; this.wacht = null; w() }
       return
@@ -106,11 +112,33 @@ export class Oefenmotor {
 
   /** Pauzeren en doorgaan (bij de aftelling of loop-pauze wordt er niet gepauzeerd). */
   togglePauze() {
+    if (this.fase === 'aftellen' || this.fase === 'pauze') {
+      if (!this.wachtStil) { this.wachtStil = true; this.wachtRest = this.rest; this.stopToon() }
+      else {
+        this.wachtStil = false; this.faseDuur = this.wachtRest; this.faseStart = performance.now(); this.rest = this.wachtRest
+        const nu = getCtx().currentTime
+        for (const t of pauzePiepjes(this.wachtRest)) this.toon(nu + t, TOON.piep, 0.12)
+      }
+      return
+    }
     if (this.fase === 'spelen') { this.player.pause(); this.stopToon(); this.fase = 'stil' }
     else if (this.fase === 'stil') { this.doorTot = this.player.time - 0.001; this.fase = 'spelen'; void this.player.play().catch(() => undefined) }
   }
+  /** Slaat de aftelling (of loop-pauze) over en begint meteen. */
+  skipWacht() {
+    if ((this.fase !== 'aftellen' && this.fase !== 'pauze') || !this.wacht) return
+    const w = this.wacht; this.wacht = null; this.wachtStil = false; this.rest = 0; this.stopToon(); w()
+  }
+  /** Begint de hele run opnieuw, met aftelling, vanaf het begin van het liedje. */
+  herstart() {
+    if (this.fase === 'klaar') return
+    this.player.pause(); this.stopToon(); this.startVanaf = 0; this.doorTot = -0.001; this.start()
+  }
   seek(t: number) {
     if (this.fase === 'klaar') return
+    if (this.fase === 'aftellen') { // tijdens de startaftelling: kies waar het liedje straks begint
+      this.startVanaf = Math.max(0, Math.min(this.dur, t)); this.player.time = this.startVanaf; return
+    }
     this.player.time = Math.max(0, Math.min(this.dur, t)); this.doorTot = this.player.time - 0.001; this.stopToon()
   }
   setTempo(r: number) { this.tempo = r; this.player.rate = r; this.doorTot = this.player.time - 0.001; this.stopToon() }

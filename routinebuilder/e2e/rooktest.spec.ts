@@ -38,7 +38,7 @@ test('liedje, routine, poses, oefenen en oefenlog', async ({ page }) => {
   // Uitvoeren en stoppen
   await page.getByRole('button', { name: 'Oefenen', exact: true }).click()
   await expect(page.getByText('Start over')).toBeVisible()
-  await page.getByRole('button', { name: /Stoppen/ }).click()
+  await page.getByRole('button', { name: 'Stoppen (Esc)' }).click()
   await expect(page.getByRole('dialog', { name: 'Oefenlog' })).toBeVisible()
   await page.getByRole('radio', { name: 'Zit het' }).click()
   await page.getByLabel('Notitie').fill('Rooktest-run')

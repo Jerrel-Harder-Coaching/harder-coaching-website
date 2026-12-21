@@ -438,3 +438,10 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .tl-opmtekst { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; pointer-events: none; }
 .tl-opmgrip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; background: rgba(0,0,0,.18); } .tl-opmgrip.l { left: 0; } .tl-opmgrip.r { right: 0; }
 .u-opmlijn.bereik { border-right: 2px dashed #f59e0b; background: rgba(245,158,11,.14); box-sizing: border-box; }
+
+/* Bediening tijdens de aftelling */
+.u-overlay { gap: var(--s4); align-content: center; justify-items: center; }
+.u-overlay .u-groot { font-size: clamp(7rem, 26vw, 18rem); }
+.u-startbij { color: var(--on-inverse-var); font-size: clamp(1rem, 2.2vw, 1.6rem); margin-top: var(--s2); }
+.u-overlay-knoppen { display: flex; gap: var(--s3); align-items: center; justify-content: center; flex-wrap: wrap; }
+.u-overlay-hint { color: var(--on-inverse-var); font-size: 12px; letter-spacing: .5px; }
