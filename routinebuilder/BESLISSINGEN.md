@@ -56,3 +56,6 @@ Keuzes die niet (volledig) in de bouwopdracht stonden, en waarom.
 - **Responsive:** onder 840 px verdwijnt de rail voor een topbalk en onderbalk. De editor stapelt het poses-paneel onder de tijdlijn. Een Playwright-test controleert dat er op mobiel, tablet en desktop geen horizontale overflow is.
 - **Toegankelijkheid:** alle tekst/achtergrond-combinaties zijn gecontroleerd op minimaal 4,5:1 (laagste: placeholdertekst 4,6:1), zichtbare focusring (rood, lichtrood op donker), `prefers-reduced-motion` wordt gerespecteerd.
 - **Niet gedaan:** de app is op een telefoon nog niet bruikbaar (de opslag via een lokale map werkt daar niet); het responsive ontwerp is daar wel op voorbereid. Zie `PLAN-DRIVE-EN-MOBIEL.md`.
+- **Ongedaan maken (Editor):** per routine, in het geheugen (tot 100 stappen, weg bij het verlaten van de Editor). Wijzigingen vlak na elkaar, zoals slepen of typen, tellen als één stap. Zoom en scrollpositie en wijzigingen aan muziekpunten (die horen bij het liedje) doen niet mee.
+- **Meerdere blokken:** Shift/Ctrl+klik of een kader slepen in de blokkenbaan; samen slepen houdt de onderlinge afstand en stopt tegen buren (`moveGroep`).
+- **Feedback:** knop of toets F (ook tijdens het oefenen, de muziek loopt door) voegt een notitie toe aan `feedback.md` in de gekozen map, met soort (Lastig, Kapot of Wens), scherm, routine en afspeelpositie.

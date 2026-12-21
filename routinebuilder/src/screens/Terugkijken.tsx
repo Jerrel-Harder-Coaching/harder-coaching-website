@@ -58,7 +58,7 @@ export function Terugkijken({ runId, nav }: { runId: string; nav: Nav }) {
       <div className="terug-grid">
         {url || fout ? <video ref={video} className="terug-video" src={url || undefined} controls playsInline /> : <div className="skeleton" style={{ aspectRatio: '16/9' }}><Spinner tekst="Opname laden…" /></div>}
         <div className="stack">
-          <Timeline items={versie.items} poses={data.poses} song={song} dur={trimDuur(song)} pps={Math.max(8, Math.min(60, 640 / Math.max(1, trimDuur(song))))} snap={0.25} selected={sel} loop={null} readOnly
+          <Timeline items={versie.items} poses={data.poses} song={song} dur={trimDuur(song)} pps={Math.max(8, Math.min(60, 640 / Math.max(1, trimDuur(song))))} snap={0.25} selected={sel ? [sel] : []} loop={null} readOnly
             getTime={() => (video.current ? video.current.currentTime - offset : 0)} playing={() => !!video.current && !video.current.paused}
             onChange={() => undefined} onSelect={(id) => { setSel(id); const i = versie.items.find((x) => x.id === id); if (i) seekLied(i.start) }}
             onSeek={seekLied} onLoop={() => undefined} onDropPose={() => undefined} />

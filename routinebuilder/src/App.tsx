@@ -11,6 +11,7 @@ import { Editor } from './screens/Editor'
 import { Oefenlog } from './screens/Oefenlog'
 import { Uitvoeren } from './screens/Uitvoeren'
 import { Terugkijken } from './screens/Terugkijken'
+import { FeedbackProvider, useFeedback, useFeedbackContext } from './ui/Feedback'
 
 export type Tab = 'routines' | 'poses' | 'liedjes' | 'oefenlog' | 'instellingen'
 export type View =
@@ -43,6 +44,8 @@ function Status() {
 function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
   const [view, setView] = useState<View>({ tab: 'routines' })
   const logo = useLogo()
+  const feedback = useFeedback()
+  useFeedbackContext(() => `Scherm: ${'full' in view ? (view.full === 'uitvoeren' ? 'Oefenen' : 'Terugkijken') : 'editor' in view ? 'Editor' : TABS.find(([k]) => k === view.tab)?.[1] ?? ''}`)
 
   if ('full' in view) {
     return view.full === 'uitvoeren'
@@ -60,10 +63,10 @@ function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
       <aside className="rail" aria-label="Navigatie">
         <div className="rail-brand"><img src={logo || merk} alt="Harder Coaching" /></div>
         <nav className="rail-nav" aria-label="Hoofdmenu">{items}</nav>
-        <div className="rail-foot"><Status /></div>
+        <div className="rail-foot"><button className="nav-item" onClick={feedback.open} title="Feedback noteren (F)"><span className="pill"><Icon naam="chat" size={22} /></span><span>Feedback</span></button><Status /></div>
       </aside>
       <div className="content">
-        <div className="topbar"><img src={logo || merk} alt="Harder Coaching" /><span className="t">Routine Builder</span><Status /></div>
+        <div className="topbar"><img src={logo || merk} alt="Harder Coaching" /><span className="t">Routine Builder</span><button className="ibtn tonal on-dark" aria-label="Feedback noteren" onClick={feedback.open}><Icon naam="chat" size={20} /></button><Status /></div>
         <main className="page">
           {tab === 'routines' && ('editor' in view ? <Editor routineId={view.editor} nav={setView} /> : <Routines nav={setView} />)}
           {tab === 'poses' && <Poses />}
@@ -78,5 +81,5 @@ function Shell({ nieuweMap }: { nieuweMap: () => Promise<void> }) {
 }
 
 export function App() {
-  return <Gate>{(storage, nieuweMap) => <AppProvider storage={storage}><Shell nieuweMap={nieuweMap} /></AppProvider>}</Gate>
+  return <Gate>{(storage, nieuweMap) => <AppProvider storage={storage}><FeedbackProvider><Shell nieuweMap={nieuweMap} /></FeedbackProvider></AppProvider>}</Gate>
 }

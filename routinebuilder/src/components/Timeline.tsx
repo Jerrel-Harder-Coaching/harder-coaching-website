@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { drawPeaks } from './drawPeaks'
 import { fmt } from '../lib/format'
-import { actiefItem, einde, moveItem, randen, resizeItem, snapTime, type SnapMode } from '../lib/timeline'
+import { actiefItem, einde, moveGroep, moveItem, randen, resizeItem, snapTime, type SnapMode } from '../lib/timeline'
 import { useFotoUrl } from '../lib/foto'
 import { poseLabel } from '../model/poseLabel'
 import { useApp } from '../store'
@@ -16,7 +16,7 @@ interface Props {
   dur: number // lengte van het getrimde stuk
   pps: number // pixels per seconde
   snap: SnapMode
-  selected?: string
+  selected?: string[]
   maxEinde?: number
   punten?: number[] // muziekpunten, seconden vanaf het getrimde begin
   markers?: number[] // eigen markers van de gebruiker
@@ -36,7 +36,8 @@ interface Props {
   getTime: () => number
   playing: () => boolean
   onChange: (items: Item[]) => void
-  onSelect: (id?: string) => void
+  onSelect: (id?: string, toevoegen?: boolean) => void // toevoegen: zet het blok erbij of haal het uit de selectie
+  onSelectMany?: (ids: string[]) => void
   onSeek: (t: number) => void
   onLoop: (l: Loop | null) => void
   onDropPose: (poseId: string, t: number) => void
@@ -60,6 +61,7 @@ export function Timeline(p: Props) {
   const ph = useRef<HTMLDivElement>(null)
   const hov = useRef<HTMLDivElement>(null)
   const [viewW, setViewW] = useState(800)
+  const [mq, setMq] = useState<{ a: number; b: number } | null>(null)
   const pr = useRef(p); pr.current = p
   const breedte = Math.max(p.dur * p.pps, viewW)
 
@@ -125,16 +127,39 @@ export function Timeline(p: Props) {
   }
 
   const startMove = (e: React.PointerEvent, it: Item) => {
-    if (pr.current.readOnly) { e.stopPropagation(); p.onSelect(it.id); return }
-    p.onSelect(it.id)
+    const q0 = pr.current
+    if (q0.readOnly) { e.stopPropagation(); p.onSelect(it.id); return }
+    // Shift, Ctrl of Cmd + klik: blok toevoegen aan of weghalen uit de selectie
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopPropagation(); p.onSelect(it.id, true); return }
+    const sel = q0.selected ?? []
+    const groep = sel.includes(it.id) && sel.length > 1 ? sel : [it.id]
+    if (groep.length === 1) p.onSelect(it.id)
     const base = p.items, x0 = e.clientX
     sleep(e, (ev) => {
       const q = pr.current
       const raw = it.start + (ev.clientX - x0) / q.pps
       const a = snapT(raw, it.id), b = snapT(raw + it.duur, it.id) - it.duur
       const s = Math.abs(a - raw) <= Math.abs(b - raw) ? a : b
-      q.onChange(moveItem(base, it.id, Math.max(0, s), q.dur))
+      q.onChange(groep.length > 1 ? moveGroep(base, groep, s - it.start, q.dur) : moveItem(base, it.id, Math.max(0, s), q.dur))
     })
+  }
+  // Slepen over een lege plek in de blokkenbaan selecteert alle blokken in dat stuk (met Shift erbij houd je de huidige selectie)
+  const startMarquee = (e: React.PointerEvent) => {
+    const q0 = pr.current
+    if (q0.readOnly || !q0.onSelectMany) { p.onSelect(undefined); return }
+    const additief = e.shiftKey || e.ctrlKey || e.metaKey
+    const basis = additief ? (q0.selected ?? []) : []
+    const t0 = tijdVan(e.clientX); let bewogen = false
+    if (!additief) p.onSelect(undefined)
+    sleep(e, (ev) => {
+      const t1 = tijdVan(ev.clientX)
+      if (!bewogen && Math.abs(t1 - t0) * pr.current.pps < 5) return
+      bewogen = true
+      const a = Math.min(t0, t1), b = Math.max(t0, t1)
+      setMq({ a, b })
+      const ids = pr.current.items.filter((i) => i.start < b && einde(i) > a).map((i) => i.id)
+      pr.current.onSelectMany?.([...new Set([...basis, ...ids])])
+    }, () => setMq(null))
   }
   const startResize = (e: React.PointerEvent, it: Item, rand: 'start' | 'eind') => {
     if (pr.current.readOnly) { e.stopPropagation(); return }
@@ -231,7 +256,7 @@ export function Timeline(p: Props) {
         onDrop={(e) => { e.preventDefault(); if (p.readOnly) return; const id = e.dataTransfer.getData('text/pose-id'); if (id) p.onDropPose(id, snapT(tijdVan(e.clientX))) }}
         onPointerMove={(e) => { if (hov.current) { hov.current.style.display = 'block'; hov.current.style.transform = `translateX(${Math.max(0, Math.min(p.dur, tijdVan(e.clientX))) * p.pps}px)` }; p.onHover?.(tijdVan(e.clientX)) }}
         onPointerLeave={() => { if (hov.current) hov.current.style.display = 'none'; p.onHover?.(null) }}
-        onPointerDown={() => p.onSelect(undefined)}>
+        onPointerDown={startMarquee}>
         <div className="tl-baan" style={{ top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} aria-hidden />
         <canvas ref={cv} className="tl-wave" style={{ width: viewW, height: HOOGTE_GOLF, top: HOOGTE_RULER }} onPointerDown={(e) => { e.stopPropagation(); p.onSelect(undefined); p.onSeek(tijdVan(e.clientX)) }} data-testid="golf" />
         {p.punten?.map((t, i) => (
@@ -259,9 +284,9 @@ export function Timeline(p: Props) {
             const over = p.maxEinde !== undefined && einde(it) > p.maxEinde + 1e-6
             return (
               <div key={it.id} data-id={it.id} data-testid="blok" tabIndex={0} role="button" aria-label={`${poseLabel(pose, p.poses)}, ${fmt(it.start, true)}, ${it.duur.toFixed(1)} seconden`}
-                className={`tl-blok ${pose?.type === 'transitie' ? 'trans' : ''} ${p.selected === it.id ? 'sel' : ''} ${over ? 'over' : ''}`}
+                className={`tl-blok ${pose?.type === 'transitie' ? 'trans' : ''} ${p.selected?.includes(it.id) ? 'sel' : ''} ${over ? 'over' : ''}`}
                 style={{ left: it.start * p.pps, width: Math.max(4, it.duur * p.pps), ['--c' as string]: pose?.kleur }}
-                onPointerDown={(e) => startMove(e, it)} onFocus={() => p.onSelect(it.id)}>
+                onPointerDown={(e) => startMove(e, it)} onFocus={() => { if (!(p.selected ?? []).includes(it.id)) p.onSelect(it.id) }}>
                 <span className="tl-grip l" onPointerDown={(e) => startResize(e, it, 'start')} />
                 {pose && breedteBlok >= 56 && (pose.type === 'transitie'
                   ? <>{van?.foto && <BlokFoto foto={van.foto} />}{naar?.foto && breedteBlok >= 170 && <BlokFoto foto={naar.foto} />}{!van?.foto && !naar?.foto && <BlokFoto foto={pose.foto} />}</>
@@ -289,6 +314,7 @@ export function Timeline(p: Props) {
             <button type="button" className="tl-opmlbl" title={`${fmt(o.t, true)} · ${o.tekst || 'Opmerking'}. Klik om te bewerken, sleep om te verplaatsen.`} onPointerDown={(e) => startOpm(e, o)} onKeyDown={(e) => { if (e.key === 'Enter') p.onCommentOpen?.(o.id) }}>{o.tekst || 'Opmerking'}</button>
           </div>
         ))}
+        {mq && <div className="tl-marquee" style={{ left: mq.a * p.pps, width: (mq.b - mq.a) * p.pps, top: HOOGTE_RULER + HOOGTE_GOLF, height: HOOGTE_BAAN }} />}
         <div className="tl-hover" ref={hov} />
         <div className="tl-ph" ref={ph} />
       </div>

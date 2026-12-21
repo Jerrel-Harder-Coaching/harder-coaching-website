@@ -57,6 +57,27 @@ export function moveItem(items: Item[], id: string, nieuweStart: number, totaal:
   return s === null ? items : items.map((i) => (i.id === id ? { ...i, start: s } : i))
 }
 
+/**
+ * Verplaatst meerdere blokken tegelijk met dezelfde afstand. De blokken houden hun onderlinge afstand;
+ * de groep stopt tegen de eerstvolgende buren, het begin en het einde van het liedje.
+ */
+export function moveGroep(items: Item[], ids: string[], delta: number, totaal: number): Item[] {
+  const set = new Set(ids)
+  const sel = items.filter((i) => set.has(i.id))
+  if (!sel.length) return items
+  const rest = items.filter((i) => !set.has(i.id))
+  let min = -Math.min(...sel.map((i) => i.start)), max = totaal - Math.max(...sel.map(einde))
+  for (const s of sel) {
+    const links = rest.filter((r) => einde(r) <= s.start + EPS).map(einde)
+    if (links.length) min = Math.max(min, Math.max(...links) - s.start)
+    const rechts = rest.filter((r) => r.start >= einde(s) - EPS).map((r) => r.start)
+    if (rechts.length) max = Math.min(max, Math.min(...rechts) - einde(s))
+  }
+  if (min > max + EPS) return items
+  const d = Math.max(min, Math.min(max, delta))
+  return items.map((i) => (set.has(i.id) ? { ...i, start: i.start + d } : i))
+}
+
 /** Verandert begin- of eindrand van een blok, begrensd door de buren, de minimale duur en het liedje. */
 export function resizeItem(items: Item[], id: string, rand: 'start' | 'eind', t: number, totaal: number, min = MIN_DUUR): Item[] {
   const it = items.find((i) => i.id === id)

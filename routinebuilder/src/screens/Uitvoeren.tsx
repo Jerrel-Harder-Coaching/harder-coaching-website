@@ -6,6 +6,7 @@ import { Oefenmotor, type Fase } from '../audio/oefenmotor'
 import { Opnemer } from '../lib/recorder'
 import type { Run, Song } from '../model/types'
 import { useFotoUrl } from '../lib/foto'
+import { useFeedback, useFeedbackContext } from '../ui/Feedback'
 import { fmt } from '../lib/format'
 import { actieveVersie } from '../lib/routines'
 import { volgende } from '../lib/schedule'
@@ -36,6 +37,8 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
   const rec = useRef<Opnemer | null>(null)
   const preview = useRef<HTMLVideoElement>(null)
   const items = versie?.items ?? []
+  const feedback = useFeedback()
+  useFeedbackContext(() => (routine ? `Routine: ${routine.naam} (${versie?.naam ?? ''}) · Positie: ${fmt(motor.current?.tijd ?? 0, true)} · Tempo: ${Math.round((motor.current?.tempo ?? 1) * 100)}%` : ''))
   const itemsRef = useRef(items); itemsRef.current = items
 
   const afrondenOpname = async (m: Oefenmotor | null) => {
@@ -156,6 +159,7 @@ export function Uitvoeren({ routineId, versieId, nav }: { routineId: string; ver
         <InfoKnop donker titel="Oefenen"><p>Het liedje start na de aftelling. Tijdens het aftellen kun je meteen starten, de aftelling pauzeren of een ander blok kiezen om bij te beginnen. Je ziet welke pose nu is en welke straks komt, met de bijbehorende cues. Een korte toon geeft het moment aan waarop een pose of flow begint.</p>
           <h3>Sneltoetsen</h3><ul><li><kbd>Spatie</kbd> pauze of verder (ook bij de aftelling)</li><li><kbd>Enter</kbd> slaat de aftelling over</li><li><kbd>R</kbd> begint opnieuw vanaf het begin</li><li><kbd>O</kbd> herhaalt alleen het huidige blok</li><li><kbd>←</kbd> <kbd>→</kbd> 5 s terug of vooruit (met <kbd>Shift</kbd> naar het vorige of volgende blok)</li><li><kbd>A</kbd> en <kbd>B</kbd> zetten het begin en eind van een loop, <kbd>L</kbd> zet de loop aan of uit</li><li><kbd>[</kbd> en <kbd>]</kbd> maken het tempo langzamer of sneller</li><li><kbd>M</kbd> zet de geluidjes aan of uit</li><li><kbd>Esc</kbd> stopt</li></ul>
           <p>Aan het eind kun je beoordelen hoe het ging. Dat komt in je oefenlog.</p></InfoKnop>
+        <button className="btn tonal on-dark sm icon-l" onClick={feedback.open} title="Feedback noteren (F). De muziek loopt door."><Icon naam="chat" size={16} />Feedback</button>
         <button className="btn outlined on-dark sm icon-l" onClick={() => m?.stop()}><Icon naam="stop" size={14} />Stoppen (Esc)</button>
       </div>
       {(fout || recFout) && <div className="banner fout" role="alert" style={{ color: '#111' }}><Icon naam="alert" size={20} /><div>{fout || recFout}</div></div>}

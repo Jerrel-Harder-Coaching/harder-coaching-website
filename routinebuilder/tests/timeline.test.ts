@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addItem, fit, maxEinde, moveItem, resizeItem, snapGrid, snapTime, stats } from '../src/lib/timeline'
+import { addItem, fit, maxEinde, moveGroep, moveItem, resizeItem, snapGrid, snapTime, stats } from '../src/lib/timeline'
 import type { Item, Pose } from '../src/model/types'
 
 const it_ = (id: string, start: number, duur: number): Item => ({ id, poseId: 'p', start, duur })
@@ -64,4 +64,21 @@ describe('snappen op muziekpunten', () => {
     expect(snapTime(6, 'punten', undefined, undefined, [], 0.1, [2, 4.5, 7])).toBe(7)
   })
   it('zonder punten blijft de tijd gelijk', () => { expect(snapTime(3.3, 'punten', undefined, undefined, [], 0.1, [])).toBe(3.3) })
+})
+
+describe('moveGroep', () => {
+  const blok = (id: string, start: number, duur: number) => ({ id, poseId: 'p', start, duur })
+  const items = [blok('a', 2, 2), blok('b', 5, 2), blok('c', 10, 2)]
+  it('verplaatst de groep met dezelfde afstand', () => {
+    const r = moveGroep(items, ['a', 'b'], 1, 30)
+    expect(r.map((i) => i.start)).toEqual([3, 6, 10])
+  })
+  it('stopt tegen een buur', () => {
+    const r = moveGroep(items, ['a', 'b'], 10, 30) // b kan maximaal tot 10
+    expect(r.map((i) => i.start)).toEqual([5, 8, 10])
+  })
+  it('blijft binnen het begin en einde van het liedje', () => {
+    expect(moveGroep(items, ['a', 'b'], -10, 30).map((i) => i.start)).toEqual([0, 3, 10])
+    expect(moveGroep(items, ['c'], 100, 30)[2].start).toBe(28)
+  })
 })

@@ -445,3 +445,12 @@ kbd { font: 800 10px var(--font-tekst); letter-spacing: 1px; background: var(--s
 .u-startbij { color: var(--on-inverse-var); font-size: clamp(1rem, 2.2vw, 1.6rem); margin-top: var(--s2); }
 .u-overlay-knoppen { display: flex; gap: var(--s3); align-items: center; justify-content: center; flex-wrap: wrap; }
 .u-overlay-hint { color: var(--on-inverse-var); font-size: 12px; letter-spacing: .5px; }
+
+/* Meerdere blokken selecteren */
+.tl-marquee { position: absolute; background: rgba(240,169,44,.18); border: 1px solid var(--geel); border-radius: 4px; pointer-events: none; z-index: 4; }
+.meer-selectie { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.meer-selectie .tel { font: 700 18px var(--font-kop); text-transform: uppercase; margin-right: auto; }
+
+/* Feedback */
+.feedback-eerder summary { cursor: pointer; font-weight: 700; }
+.feedback-eerder pre { max-height: 220px; overflow: auto; white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; background: var(--surface-dim); border-radius: var(--r-sm); padding: 10px; margin: 0; }
