@@ -89,3 +89,7 @@ console.log('match.js en data: alles ok')
 assert.deepEqual(categorieen.map((c) => c.id), ['bodybuilding-m', 'classic-physique', 'mens-physique'])
 assert.ok(aanbod.every((a) => categorieen.some((c) => c.id === a.categorie)))
 console.log('zichtbare categorieën: ok')
+
+// bij de IFBB-bonden alleen Classic Physique
+for (const bond of ['bifbb', 'ifbbnl'])
+  assert.deepEqual(aanbod.filter((x) => x.bond === bond && x.categorie === 'classic-physique').map((x) => x.naamBijBond), ['Classic Physique'], bond)

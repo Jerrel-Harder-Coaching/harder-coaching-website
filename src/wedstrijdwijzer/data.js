@@ -15,6 +15,8 @@ const BIFBB_MB = 'https://www.ifbbbelgium.be/muscle-beach-2027/';
 const BIFBB_EVENTS = 'https://www.ifbbbelgium.be/all-bifbb-events/';
 const IFBBNL = 'https://ifbbnederland.nl/reglementen/';
 const LICHTSTAD = 'https://lichtstadopen.nl/inschrijven-lichtstad-open/';
+const IFBB_REGELS = 'https://ifbb.com/rules-2/';
+const IFBB_TEST = 'Internationale IFBB-wedstrijden hebben dopingcontroles (WADA-code). Testbeleid voor nationale wedstrijden niet gepubliceerd, check bij de bond.';
 
 export const bonden = [
   {
@@ -68,20 +70,20 @@ export const bonden = [
   {
     id: 'bifbb', naam: 'BIFBB (IFBB Belgium)', kort: 'BIFBB',
     website: 'https://www.ifbbbelgium.be/', landen: ['BE'], tested: 'onbekend',
-    testing: 'Testbeleid niet gepubliceerd, check bij de bond.',
+    testing: IFBB_TEST,
     kostenUrl: 'https://www.ifbbbelgium.be/bifbb-lid-worden/',
     proCard: 'Niet gepubliceerd, check bij de bond.',
-    opmerking: 'Volgt de IFBB-regels, soms met nationale aanpassingen. Vraag criteria, poses en kleding na bij de bond. Voor beginners is er New Faces.',
-    bronnen: [BIFBB_MB, 'https://www.ifbbbelgium.be/bifbb-lid-worden/', BIFBB_EVENTS],
+    opmerking: 'Volgt de IFBB-regels, soms met nationale aanpassingen. Nationale wedstrijden gebruiken vaak minder klassen dan het internationale reglement. Voor beginners is er New Faces.',
+    bronnen: [IFBB_REGELS, BIFBB_MB, 'https://www.ifbbbelgium.be/bifbb-lid-worden/', BIFBB_EVENTS],
   },
   {
     id: 'ifbbnl', naam: 'IFBB Nederland (NBBF)', kort: 'IFBB NL',
     website: 'https://ifbbnederland.nl/', landen: ['NL'], tested: 'onbekend',
-    testing: 'Testbeleid niet gepubliceerd, check bij de bond.',
+    testing: IFBB_TEST,
     kostenUrl: 'https://ifbbnederland.nl/',
     proCard: 'Via regionale en nationale kwalificaties; de bond bepaalt wie een Pro Card krijgt.',
-    opmerking: 'Volgt de internationale IFBB-regels: vraag criteria, poses, kleding en klassen na bij de bond. Wedstrijden onder voorbehoud. Junioren 16-23.',
-    bronnen: [IFBBNL, 'https://ifbbnederland.nl/', 'https://ifbbnederland.nl/join-us/registration/', LICHTSTAD],
+    opmerking: 'Volgt de internationale IFBB-regels. Nationale wedstrijden gebruiken vaak minder klassen dan het internationale reglement. Wedstrijden onder voorbehoud.',
+    bronnen: [IFBB_REGELS, IFBBNL,'https://ifbbnederland.nl/', 'https://ifbbnederland.nl/join-us/registration/', LICHTSTAD],
   },
 ];
 
@@ -195,6 +197,58 @@ const bifbbJunior = k('Juniors', { maxLeeftijd: 23 });
 const bifbbSenior = k('Senior');
 
 const nlJunior = k('Junioren', { minLeeftijd: 16, maxLeeftijd: 23 });
+
+// IFBB-reglementen (https://ifbb.com/rules-2/); gelden voor IFBB Nederland en BIFBB.
+// Lengteklassen "tot en met": de volgende klasse begint 0,1 cm hoger, zodat niemand in twee klassen valt.
+const band = (naam, minLengte, maxLengte, gewicht) => k(naam, { ...(minLengte && { minLengte }), ...(maxLengte && { maxLengte }), ...(gewicht && { gewicht }) });
+const leeftijd = (naam, minLeeftijd, maxLeeftijd, gewicht) => k(naam, { minLeeftijd, ...(maxLeeftijd && { maxLeeftijd }), ...(gewicht && { gewicht }) });
+const maxKg = (plus) => `max. (lengte in cm − 100) ${plus} kg`;
+
+const ifbbBBKlassen = [
+  ...['Bantamweight: t/m 65 kg', 'Lightweight: t/m 70 kg', 'Welterweight: t/m 75 kg', 'Light-Middleweight: t/m 80 kg', 'Middleweight: t/m 85 kg', 'Super-Middleweight: t/m 90 kg', 'Light-Heavyweight: t/m 95 kg', 'Heavyweight: t/m 100 kg', 'Super-Heavyweight: boven 100 kg'].map((t) => k(t)),
+  band('Lengteklasse A', null, 170), band('Lengteklasse B', 170.1, 178), band('Lengteklasse C', 178.1),
+  leeftijd('Junioren', 15, 20, 't/m 75 kg of boven 75 kg'), leeftijd('Junioren', 21, 23, 't/m 75 kg of boven 75 kg'),
+  leeftijd('Masters', 40, 44, 't/m 70, 80, 90 kg of boven 90 kg'), leeftijd('Masters', 45, 49, 't/m 70, 80, 90 kg of boven 90 kg'),
+  leeftijd('Masters', 50, 54, 't/m 80 kg of boven 80 kg'), leeftijd('Masters', 55, 59, 't/m 75 kg of boven 75 kg'),
+  leeftijd('Masters', 60, 64), leeftijd('Masters', 65),
+];
+const lengteBanden = (grenzen) => grenzen.map(([min, max, plus]) => band('Senior', min, max, maxKg(plus)));
+const ifbbCPKlassen = [
+  ...lengteBanden([[null, 168, '+ 4'], [168.1, 171, '+ 6'], [171.1, 175, '+ 8'], [175.1, 180, '+ 11'], [180.1, 188, '+ 13'], [188.1, 196, '+ 15'], [196.1, null, '+ 17']]),
+  leeftijd('Junioren', 16, 20, maxKg('+ 2 tot 9')), leeftijd('Junioren', 21, 23, maxKg('+ 2 tot 9')),
+  leeftijd('Masters', 40, 44, 'zelfde grenzen als senior'), leeftijd('Masters', 45, 49, 'zelfde grenzen als senior'), leeftijd('Masters', 50, null, 'zelfde grenzen als senior'),
+];
+const ifbbCBBKlassen = [
+  ...lengteBanden([[null, 168, '+ 0'], [168.1, 171, '+ 2'], [171.1, 175, '+ 4'], [175.1, 180, '+ 7'], [180.1, 188, '+ 9'], [188.1, 196, '+ 11'], [196.1, null, '+ 13']]),
+  leeftijd('Junioren', 15, 20, maxKg('+ 0 tot 7')), leeftijd('Junioren', 21, 23, maxKg('+ 0 tot 7')),
+  leeftijd('Masters', 40, 44), leeftijd('Masters', 45, 49), leeftijd('Masters', 50),
+];
+const ifbbGamesKlassen = [
+  band('Senior', null, 171, 'max. (lengte in cm − 100) − 2 tot + 1 kg'),
+  band('Senior', 171.1, 180, maxKg('+ 2 tot 4')),
+  band('Senior', 180.1, null, maxKg('+ 5 tot 7')),
+  leeftijd('Junioren', 16, 20), leeftijd('Junioren', 21, 23),
+  leeftijd('Masters', 40, 44), leeftijd('Masters', 45),
+];
+const ifbbMPKlassen = [
+  band('Senior', null, 170), band('Senior', 170.1, 173), band('Senior', 173.1, 176), band('Senior', 176.1, 179), band('Senior', 179.1, 182), band('Senior', 182.1),
+  leeftijd('Junioren', 16, 17), leeftijd('Junioren', 18, 20),
+  ...[[null, 174], [174.1, 178], [178.1, null]].map(([min, max]) => k('Junioren', { minLeeftijd: 21, maxLeeftijd: 23, ...(min && { minLengte: min }), ...(max && { maxLengte: max }) })),
+  leeftijd('Masters', 40, 44), leeftijd('Masters', 45, 49), leeftijd('Masters', 50),
+];
+const ifbbMuscularKlassen = [band('Senior', null, 179), band('Senior', 179.1)];
+
+const ifbbBBCriteria = 'Spiermassa, gebalanceerde ontwikkeling, dichtheid en definitie; harmonieuze klassieke bouw, houding en huid.';
+const ifbbBB = { criteria: ifbbBBCriteria, poses: bbPoses, kleding: 'Effen, niet-glanzende posing trunk; bedekt minstens 3/4 van de billen, zijkant minstens 5 cm, geen vulling of sieraden (trouwring mag).' };
+const gymShort = 'Effen, niet-glanzende korte gymshort; zijkant minstens 15 cm, billen volledig bedekt, geen versiering.';
+const ifbbCP = {
+  criteria: `${ifbbBBCriteria} In de finale ook een routine van max. 60 seconden, die ronde telt 50% lichaam en 50% routine.`,
+  poses: ['Front Double Biceps', 'Side Chest', 'Rear Double Biceps', 'Side Triceps', 'Vacuum', 'Abdominals and Thighs', 'Classic pose naar keuze', 'Routine (max. 60 seconden)'],
+  kleding: gymShort,
+};
+const ifbbCBB = { criteria: 'Atletische, gebalanceerde en symmetrische ontwikkeling, spiertonus en ronde, stevige spieren met een klein beetje vet; een gezond en fit uiterlijk.', poses: bbPoses, kleding: gymShort };
+const mpShort = 'Effen, losse boardshort over het hele bovenbeen tot bovenaan de knie; geen lycra, sponsorlogo\'s, schoeisel of sieraden.';
+const ifbbMP = { criteria: 'Vorm en proporties, gebalanceerde spieren en conditie, uitstraling en podiumpresentatie. Te gespierd, hard, droog of afgetraind wordt lager gewaardeerd.', poses: quarterTurns, kleding: mpShort };
 
 export const alleAanbod = [
   // WNBF
@@ -477,21 +531,22 @@ export const alleAanbod = [
   }),
 
   // BIFBB (indeling Muscle Beach 2027)
-  a('bifbb', 'bodybuilding-m', 'Bodybuilding', [bifbbJunior, bifbbSenior, min('Masters +40', 40), min('Masters +50', 50)], BIFBB_MB, { criteria: 'Geen free posing op Muscle Beach.' }),
-  a('bifbb', 'classic-physique', 'Classic Physique', [open], BIFBB_MB),
-  a('bifbb', 'classic-physique', 'Classic Bodybuilding', [open], BIFBB_MB),
-  a('bifbb', 'classic-physique', 'Games Classic Bodybuilding', [open], BIFBB_MB),
-  a('bifbb', 'mens-physique', 'Men\'s Physique', [bifbbJunior, bifbbSenior, min('Masters +40', 40), min('Masters +50', 50)], BIFBB_MB),
+  a('bifbb', 'bodybuilding-m', 'Bodybuilding', ifbbBBKlassen, IFBB_REGELS, { ...ifbbBB, criteria: `${ifbbBB.criteria} Muscle Beach 2027: Juniors, Senior, Masters +40 en +50, geen free posing.` }),
+  a('bifbb', 'classic-physique', 'Classic Physique', ifbbCPKlassen, IFBB_REGELS, { ...ifbbCP, criteria: `${ifbbCP.criteria} Muscle Beach 2027: één line-up, niet opgesplitst in klassen.` }),
+  a('bifbb', 'classic-physique', 'Classic Bodybuilding', ifbbCBBKlassen, IFBB_REGELS, { ...ifbbCBB, criteria: `${ifbbCBB.criteria} Op Muscle Beach één line-up per classic categorie.`, verborgen: true }),
+  a('bifbb', 'classic-physique', 'Games Classic Bodybuilding', ifbbGamesKlassen, IFBB_REGELS, { ...ifbbCBB, criteria: `${ifbbCBB.criteria} Op Muscle Beach één line-up per classic categorie.`, verborgen: true }),
+  a('bifbb', 'mens-physique', 'Men\'s Physique', ifbbMPKlassen, IFBB_REGELS, { ...ifbbMP, criteria: `${ifbbMP.criteria} Muscle Beach 2027: Juniors, Senior, Masters +40 en +50.` }),
   a('bifbb', 'bikini', 'Bikini Fitness', [bifbbJunior, bifbbSenior, min('Masters +35', 35)], BIFBB_MB),
   a('bifbb', 'wellness', 'Women\'s Wellness', [bifbbJunior, bifbbSenior], BIFBB_MB),
   a('bifbb', 'bodyfitness', 'Bodyfitness', [open], BIFBB_MB),
   a('bifbb', 'womens-physique', 'Women\'s Physique', [open], BIFBB_MB, { criteria: 'Free posing van 60 seconden (USB-stick).' }),
 
   // IFBB Nederland
-  a('ifbbnl', 'bodybuilding-m', 'Bodybuilding', [open, nlJunior, k('Masters 40-49', { minLeeftijd: 40, maxLeeftijd: 49 }), min('Masters 50+', 50)], IFBBNL),
-  a('ifbbnl', 'classic-physique', 'Classic Bodybuilding', [], IFBBNL),
-  a('ifbbnl', 'mens-physique', 'Men\'s Physique', [], IFBBNL),
-  a('ifbbnl', 'muscular-mens-physique', 'Muscular Men\'s Physique', [], IFBBNL),
+  a('ifbbnl', 'bodybuilding-m', 'Bodybuilding', ifbbBBKlassen, IFBB_REGELS, { ...ifbbBB, criteria: `${ifbbBB.criteria} Nationaal: open, junioren 16-23, masters 40-49 en 50+.` }),
+  a('ifbbnl', 'classic-physique', 'Classic Physique', ifbbCPKlassen, IFBB_REGELS, { ...ifbbCP, criteria: `${ifbbCP.criteria} IFBB NL noemt op de eigen site Classic Bodybuilding; check of Classic Physique op jouw wedstrijd staat.` }),
+  a('ifbbnl', 'classic-physique', 'Classic Bodybuilding', ifbbCBBKlassen, IFBB_REGELS, { ...ifbbCBB, verborgen: true }),
+  a('ifbbnl', 'mens-physique', 'Men\'s Physique', ifbbMPKlassen, IFBB_REGELS, ifbbMP),
+  a('ifbbnl', 'muscular-mens-physique', 'Muscular Men\'s Physique', ifbbMuscularKlassen, IFBB_REGELS, { poses: quarterTurns, kleding: mpShort }),
   a('ifbbnl', 'bikini', 'Bikini Fitness', [open, nlJunior, k('Masters')], IFBBNL),
   a('ifbbnl', 'bodyfitness', 'Body Fitness', [open, nlJunior, k('Masters')], IFBBNL),
   a('ifbbnl', 'wellness', 'Wellness Fitness', [], IFBBNL),
@@ -529,4 +584,4 @@ export const wedstrijden = [
 // Alleen deze categorieën staan op de site; voeg een id toe om er weer een te tonen.
 const TOON = ['bodybuilding-m', 'classic-physique', 'mens-physique'];
 export const categorieen = alleCategorieen.filter((c) => TOON.includes(c.id));
-export const aanbod = alleAanbod.filter((x) => TOON.includes(x.categorie));
+export const aanbod = alleAanbod.filter((x) => TOON.includes(x.categorie) && !x.verborgen);
