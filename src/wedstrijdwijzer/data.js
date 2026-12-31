@@ -498,12 +498,12 @@ export const alleAanbod = [
     poses: ['Front Bicep', 'Front Lat Spread', 'Side Chest', 'Back Bicep', 'Back Lat Spread', 'Side Tricep', 'Abdominal and Thigh', 'Victory', 'Vacuum', 'Intercostal', 'Arnold (3/4 turn)', 'Most Muscular'],
     kleding: 'Zwarte classic posing trunk zonder glitter, zijkant min. 10 cm.',
   }),
-  a('ncobb', 'muscular-mens-physique', 'Men Physique Muscular', [
+  a('ncobb', 'mens-physique', 'Men Physique Muscular', [
     ncFirst, ncNovice, ncU21, ncU25, ncM40, min('Master 50+', 50), open,
   ], `${NCOBB}/men-physique-muscular`, {
     criteria: 'Muscularity boven symmetrie, daarna conditie en posing. T-walk verplicht.',
-    poses: ['Quarter turns', 'Front Double Biceps', 'Side Chest', 'Back Double Biceps', 'Side Triceps', 'Abdominals'],
-    kleding: 'Boardshort die de knie niet bedekt, blootsvoets.',
+    poses: ['Quarter turns', 'T-walk (ca. 45 seconden)', 'Front Double Biceps', 'Side Chest', 'Back Double Biceps', 'Side Triceps', 'Abdominals'],
+    kleding: 'Boardshort verplicht: niet over de knie, niet strak, niet doorzichtig; kleur vrij, blootsvoets.',
   }),
   a('ncobb', 'bikini', 'Women Bikini', [
     ncFirst, ncNovice, ncU21, ncU25, min('Master 30+', 30), min('Master 40+', 40), min('Master 50+', 50), ...ncSplit165,

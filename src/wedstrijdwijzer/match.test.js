@@ -93,3 +93,6 @@ console.log('zichtbare categorieën: ok')
 // bij de IFBB-bonden alleen Classic Physique
 for (const bond of ['bifbb', 'ifbbnl'])
   assert.deepEqual(aanbod.filter((x) => x.bond === bond && x.categorie === 'classic-physique').map((x) => x.naamBijBond), ['Classic Physique'], bond)
+
+// NCOBB: Men Physique Muscular is daar de Men's Physique
+assert.equal(aanbod.some((x) => x.bond === 'ncobb' && x.categorie === 'mens-physique'), true)
