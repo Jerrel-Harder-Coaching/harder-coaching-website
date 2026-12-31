@@ -1,6 +1,6 @@
 // Draaien: node src/wedstrijdwijzer/match.test.js
 import assert from 'node:assert/strict'
-import { bonden, categorieen, aanbod, wedstrijden } from './data.js'
+import { bonden, categorieen, aanbod, alleCategorieen, alleAanbod, wedstrijden } from './data.js'
 import { ORDE, POSES, UITLEG, poseCellen } from './poses.js'
 import { klasPast, zoekBonden, vandaagISO, isGeweest, deadlineVoorbij, filterWedstrijden, perMaand } from './match.js'
 
@@ -71,9 +71,9 @@ assert.equal(filterWedstrijden(shows, data.bonden, { bond: 'ja', land: 'NL' }).l
 assert.deepEqual(perMaand(filterWedstrijden(shows, data.bonden)).map(([m, l]) => [m, l.length]), [['2027-05', 2], ['2027-06', 1]])
 
 // de echte data
-for (const a of aanbod) {
+for (const a of alleAanbod) {
   assert.ok(bonden.some((b) => b.id === a.bond), `onbekende bond ${a.bond}`)
-  assert.ok(categorieen.some((c) => c.id === a.categorie), `onbekende categorie ${a.categorie}`)
+  assert.ok(alleCategorieen.some((c) => c.id === a.categorie), `onbekende categorie ${a.categorie}`)
   for (const p of a.poses || []) assert.ok(Object.hasOwn(POSES, p), `pose niet gemapt: ${p}`)
   for (const naam of Object.keys(poseCellen(a))) assert.ok(ORDE.includes(naam), `geen canonieke pose: ${naam}`)
 }
@@ -81,7 +81,11 @@ for (const w of wedstrijden) assert.ok(bonden.some((b) => b.id === w.bond), `onb
 for (const b of bonden) assert.match(b.kostenUrl, /^https:\/\//, b.id)
 for (const naam of Object.keys(UITLEG)) assert.ok(ORDE.includes(naam), naam)
 // geen bedragen: kosten staan bij de bond zelf
-const teksten = JSON.stringify({ bonden, categorieen, aanbod, wedstrijden, UITLEG })
+const teksten = JSON.stringify({ bonden, alleCategorieen, alleAanbod, wedstrijden, UITLEG })
 assert.doesNotMatch(teksten, /[€$£]|GBP|"kosten":/)
 
 console.log('match.js en data: alles ok')
+
+assert.deepEqual(categorieen.map((c) => c.id), ['bodybuilding-m', 'classic-physique', 'mens-physique'])
+assert.ok(aanbod.every((a) => categorieen.some((c) => c.id === a.categorie)))
+console.log('zichtbare categorieën: ok')

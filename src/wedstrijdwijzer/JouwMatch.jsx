@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { aanbod, bonden, categorieen } from './data.js'
 import { zoekBonden } from './match.js'
-import { Badge, BondLink, Chips, Cta, Kop, KostenLink, Onderdeel, Punten, Show, cat, klasLabel, komend, onderdeelVan } from './ui.jsx'
+import { Badge, BondLink, Chips, Cta, Kop, KostenLink, Onderdeel, Punten, Show, cat, klasLabel, komend, onderdeelVan, GESLACHTEN } from './ui.jsx'
 
 // buiten dit bereik (bijv. half getypt) telt een getal als niet ingevuld
 const getal = (tekst, min, max) => {
@@ -62,10 +62,12 @@ export default function JouwMatch({ vandaag }) {
       <Kop eyebrow="Keuzehulp 2027" titel="Jouw match">Beantwoord wat je weet. Het resultaat past zich direct aan.</Kop>
       <div className="match">
         <section className="card" aria-label="Vragen">
-          <fieldset>
-            <legend>Geslacht</legend>
-            <Chips label="Geslacht" opties={[['m', 'Man'], ['v', 'Vrouw']]} waarde={s.geslacht} kies={(geslacht) => set({ geslacht, categorie: '' })} />
-          </fieldset>
+          {GESLACHTEN.length > 1 && (
+            <fieldset>
+              <legend>Geslacht</legend>
+              <Chips label="Geslacht" opties={GESLACHTEN.map(([g, , enkel]) => [g, enkel])} waarde={s.geslacht} kies={(geslacht) => set({ geslacht, categorie: '' })} />
+            </fieldset>
+          )}
           <fieldset>
             <legend>Categorie</legend>
             <Chips label="Categorie" waarde={s.categorie} kies={(categorie) => set({ categorie })}

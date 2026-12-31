@@ -22,7 +22,7 @@ export const bonden = [
     website: 'https://wnbfnetherlands.nl/', landen: ['NL', 'BE'], tested: 'ja',
     testing: 'Polygraph (leugendetector) en urinetests, op wedstrijden en onaangekondigd daarbuiten. Voor een Pro Card moet je minimaal 10 jaar drug free zijn. Een positieve test op o.a. anabolen, groeihormoon of SARMs geeft een levenslange ban; voor sommige middelen gelden kortere termijnen.',
     kostenUrl: 'https://wnbfnetherlands.nl/product/membership/',
-    proCard: 'Win een Open klasse met minimaal 8 deelnemers (Men\'s Bodybuilding, Classic Physique, Men\'s Physique, Bikini) of 5 (Figure, Fit Body, Women\'s Bodybuilding, Wheelchair, alle Masters), met minimaal 7 juryleden en een geslaagde polygraph en urinetest.',
+    proCard: 'Win een Open klasse met minimaal 8 deelnemers (bij Masters 5), met minimaal 7 juryleden en een geslaagde polygraph en urinetest.',
     regelsJaar: 2026,
     opmerking: 'Klassengrenzen zijn richtlijnen; de organisator mag ze aanpassen. Er is ook een categorie Fitness Model: vraag de criteria na bij de bond.',
     bronnen: [GD, 'https://worldnaturalbb.com/competitor-info/anti-doping-policies/', 'https://worldnaturalbb.com/memberships/', 'https://wnbfnetherlands.nl/natural-legens-cup/'],
@@ -53,7 +53,7 @@ export const bonden = [
     kostenUrl: 'https://inbanetherlands.nl/INBA-membership',
     proCard: 'Win de overall in de open categorieën, of word geselecteerd door de INBA NL-president bij een zeer grote en sterke line-up.',
     regelsJaar: 2027,
-    opmerking: 'Regels uit het reglement van de Open Dutch Championships 2027. Leeftijdsgrenzen onder voorbehoud. Lengtegrenzen zijn niet gepubliceerd. Daarnaast zijn er Ink Division, Mixed Pairs, INBA Angels, Swimsuit Models en Evening gown.',
+    opmerking: 'Regels uit het reglement van de Open Dutch Championships 2027. Leeftijdsgrenzen onder voorbehoud. Lengtegrenzen zijn niet gepubliceerd.',
     bronnen: [INBA_PDF, `${INBA}/INBA-membership`, `${INBA}/WADA-dopinglijst/`, `${INBA}/categorieen-mannen/`, `${INBA}/categorie-vrouwen/`, PNBA_M, PNBA_V],
   },
   {
@@ -80,12 +80,12 @@ export const bonden = [
     testing: 'Testbeleid niet gepubliceerd, check bij de bond.',
     kostenUrl: 'https://ifbbnederland.nl/',
     proCard: 'Via regionale en nationale kwalificaties; de bond bepaalt wie een Pro Card krijgt.',
-    opmerking: 'Volgt de internationale IFBB-regels: vraag criteria, poses, kleding en klassen na bij de bond. Wedstrijden onder voorbehoud. Junioren 16-23. Er is ook Fit Model.',
+    opmerking: 'Volgt de internationale IFBB-regels: vraag criteria, poses, kleding en klassen na bij de bond. Wedstrijden onder voorbehoud. Junioren 16-23.',
     bronnen: [IFBBNL, 'https://ifbbnederland.nl/', 'https://ifbbnederland.nl/join-us/registration/', LICHTSTAD],
   },
 ];
 
-export const categorieen = [
+export const alleCategorieen = [
   { id: 'bodybuilding-m', naam: 'Men\'s Bodybuilding', geslacht: 'm',
     uitleg: 'Zoveel mogelijk spiermassa en een zeer laag vetpercentage, in balans. Scherpte, separatie en strepen in de spier tellen mee.',
     voorWie: 'De meest gespierde herencategorie. Voor wie veel massa heeft en heel droog kan worden.' },
@@ -196,7 +196,7 @@ const bifbbSenior = k('Senior');
 
 const nlJunior = k('Junioren', { minLeeftijd: 16, maxLeeftijd: 23 });
 
-export const aanbod = [
+export const alleAanbod = [
   // WNBF
   a('wnbf', 'bodybuilding-m', 'Men\'s Bodybuilding', [
     k('Open Bantamweight', { gewicht: 'onder 68 kg' }), k('Open Lightweight', { gewicht: '68,0 - 74,8 kg' }),
@@ -506,7 +506,7 @@ const plaatsOnzeker = 'Plaats onder voorbehoud.';
 
 export const wedstrijden = [
   npcShow('2027-03-28', 'Oss', 'NL', 'NPC Regional Oss', 'Regional'),
-  npcShow('2027-03-28', 'Oss', 'NL', 'IFBB Pro Benelux Pro', 'Pro', { letOp: 'Alleen met IFBB Pro Card: Men\'s Classic Physique en Women\'s Bikini.' }),
+  npcShow('2027-03-28', 'Oss', 'NL', 'IFBB Pro Benelux Pro', 'Pro', { letOp: 'Alleen met IFBB Pro Card. Voor heren: Classic Physique.' }),
   w('2027-04-18', 'Purmerend', 'NL', 'wnbf', 'Natural Legends Cup', 'Open', { deadline: '2027-02-20', url: 'https://wnbfnetherlands.nl/natural-legens-cup/', letOp: 'Inschrijving sluit eerder als de show vol is.' }),
   w('2027-04-23', 'Ede', 'NL', 'inba', 'INBA/PNBA Open Dutch Championships', 'Pro/Am', { eindDatum: '2027-04-24', deadline: '2027-04-09', url: INBA_PDF, letOp: '23 april is check-in, 24 april de wedstrijd. Inschrijving sluit eerder bij 150 atleten of 300 startposities.' }),
   npcShow('2027-05-01', 'Breda', 'NL', 'NPC Regional Breda', 'Regional', { eindDatum: '2027-05-02' }),
@@ -525,3 +525,8 @@ export const wedstrijden = [
   npcShow('2027-12-18', 'Zaandam', 'NL', 'NPC Regional Zaandam', 'Regional', { letOp: datumOnzeker }),
   npcShow('2027-12-19', 'Zaandam', 'NL', 'NPC Pro Qualifier Zaandam', 'Pro Qualifier', { letOp: datumOnzeker }),
 ];
+
+// Alleen deze categorieën staan op de site; voeg een id toe om er weer een te tonen.
+const TOON = ['bodybuilding-m', 'classic-physique', 'mens-physique'];
+export const categorieen = alleCategorieen.filter((c) => TOON.includes(c.id));
+export const aanbod = alleAanbod.filter((x) => TOON.includes(x.categorie));

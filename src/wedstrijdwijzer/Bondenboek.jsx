@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { aanbod, bonden } from './data.js'
-import { Badge, BondLink, Chips, Kop, KostenLink, LANDEN, Link, Onderdeel, Show, bond, cat, komend, kortUrl, onderdeelVan } from './ui.jsx'
+import { Badge, BondLink, Chips, Kop, KostenLink, LANDEN, Link, Onderdeel, Show, bond, cat, komend, kortUrl, onderdeelVan, GESLACHTEN } from './ui.jsx'
 
 export default function Bondenboek({ vandaag }) {
   const [id, setId] = useState(bonden[0].id)
@@ -23,9 +23,9 @@ export default function Bondenboek({ vandaag }) {
       <section className="card"><KostenLink b={b} /></section>
       <section className="card">
         <h2>Categorieën</h2>
-        {[['m', 'Heren'], ['v', 'Dames']].map(([geslacht, naam]) => (
+        {GESLACHTEN.map(([geslacht, naam]) => (
           <div key={geslacht}>
-            <span className="eyebrow">{naam}</span>
+            {GESLACHTEN.length > 1 && <span className="eyebrow">{naam}</span>}
             {aanbod.filter((a) => a.bond === id && cat(a.categorie).geslacht === geslacht).map((a) => (
               <details key={id + a.categorie + a.naamBijBond}>
                 <summary>{a.naamBijBond}</summary>

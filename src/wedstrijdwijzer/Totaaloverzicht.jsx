@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { aanbod, bonden, categorieen } from './data.js'
 import { ORDE, UITLEG, poseCellen } from './poses.js'
-import { Badge, BondLink, Chip, Chips, Cta, Kop, KostenLink, Punten, bond, cat, komend, onderdeelVan } from './ui.jsx'
+import { Badge, BondLink, Chip, Chips, Cta, Kop, KostenLink, Punten, bond, cat, komend, onderdeelVan, GESLACHTEN } from './ui.jsx'
 
 const AANBOD = aanbod.map((a, i) => ({ ...a, i, cellen: poseCellen(a) }))
 const NIET_NATURAL = bonden.filter((b) => b.tested !== 'ja').map((b) => b.id)
@@ -142,11 +142,11 @@ export default function Totaaloverzicht({ vandaag }) {
 
   return (
     <>
-      <Kop eyebrow="Vergelijk" titel="Totaaloverzicht">Kies heren of dames en een categorie, en zet bonden aan of uit.</Kop>
+      <Kop eyebrow="Vergelijk" titel="Totaaloverzicht">Kies een categorie en zet bonden aan of uit.</Kop>
       <section className="card">
         <div className="row">
           <Chips label="Weergave" opties={[['over', 'Over bonden'], ['binnen', 'Binnen één bond']]} waarde={s.view} kies={(view) => set({ view })} />
-          <Chips label="Heren of dames" opties={[['m', 'Heren'], ['v', 'Dames']]} waarde={s.geslacht} kies={(geslacht) => set({ geslacht, categorie: '', sel: null })} />
+          {GESLACHTEN.length > 1 && <Chips label="Heren of dames" opties={GESLACHTEN} waarde={s.geslacht} kies={(geslacht) => set({ geslacht, categorie: '', sel: null })} />}
         </div>
         {over ? (
           <div className="stack">

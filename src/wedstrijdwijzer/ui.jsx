@@ -5,6 +5,8 @@ export const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 
 export const LANDEN = { NL: 'Nederland', BE: 'België', LU: 'Luxemburg' }
 
 export const bond = (id) => bonden.find((b) => b.id === id)
+// een keuze Heren/Dames verschijnt pas weer als beide iets tonen
+export const GESLACHTEN = [['m', 'Heren', 'Man'], ['v', 'Dames', 'Vrouw']].filter(([g]) => categorieen.some((c) => c.geslacht === g))
 export const cat = (id) => categorieen.find((c) => c.id === id)
 export const kortUrl = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 export const dag = (iso) => `${Number(iso.slice(8))} ${MAANDEN[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
